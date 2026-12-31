@@ -1,4 +1,4 @@
-"""Download ten years of daily prices from Yahoo Finance.
+"""Download daily prices from Yahoo Finance, back to 2005.
 
 Yahoo's chart service answers with one JSON file per share or index and needs
 no account. It is not an official data product, so the files are kept out of
@@ -16,7 +16,9 @@ from pathlib import Path
 BASE_URL = "https://query1.finance.yahoo.com/v8/finance/chart"
 USER_AGENT = "Mozilla/5.0 (downside, personal project)"
 
-MARKET = "OSEBX.OL"  # the Oslo Børs benchmark index, dividends included
+# The 25 most traded shares on Oslo Børs, dividends included. It goes back to 2004.
+MARKET = "OBX.OL"
+# Twenty large companies that have been listed on Oslo Børs since before 2005.
 ESTABLISHED = {
     "EQNR.OL": "Equinor (oil and gas)",
     "DNB.OL": "DNB (bank)",
@@ -25,22 +27,42 @@ ESTABLISHED = {
     "MOWI.OL": "Mowi (salmon)",
     "YAR.OL": "Yara (fertiliser)",
     "ORK.OL": "Orkla (food and consumer goods)",
+    "STB.OL": "Storebrand (insurance and pensions)",
+    "SUBC.OL": "Subsea 7 (offshore engineering)",
+    "TGS.OL": "TGS (seismic data)",
+    "FRO.OL": "Frontline (oil tankers)",
+    "AKER.OL": "Aker (industrial holding)",
+    "LSG.OL": "Lerøy Seafood (seafood)",
+    "ATEA.OL": "Atea (IT services)",
+    "VEI.OL": "Veidekke (construction)",
+    "AFG.OL": "AF Gruppen (construction)",
+    "MING.OL": "SpareBank 1 SMN (bank)",
+    "SB1NO.OL": "SpareBank 1 Sør-Norge (bank)",
+    "NAS.OL": "Norwegian Air Shuttle (airline)",
+    "DNO.OL": "DNO (oil and gas)",
 }
+# Ten companies in green energy and new technology that were listed by the end of 2016,
+# the ones that went badly included.
 GROWTH = {
     "NEL.OL": "Nel (hydrogen)",
     "SCATC.OL": "Scatec (solar power)",
     "TOM.OL": "Tomra (recycling)",
     "HEX.OL": "Hexagon Composites (hydrogen and gas tanks)",
     "NOD.OL": "Nordic Semiconductor (chips)",
+    "KIT.OL": "Kitron (electronics)",
+    "BONHR.OL": "Bonheur (wind power)",
+    "IDEX.OL": "IDEX Biometrics (fingerprint sensors)",
+    "ENSU.OL": "Ensurge Micropower (batteries)",
+    "VOW.OL": "Vow (waste to energy)",
 }
 COMPANIES = {**ESTABLISHED, **GROWTH}
 TICKERS = [MARKET, *COMPANIES]
+FIRST_DAY = date(2005, 1, 1)
 
 
 def default_period(today: date | None = None) -> tuple[date, date]:
-    """The ten years up to and including yesterday. Today's price is not final yet."""
-    last = (today or date.today()) - timedelta(days=1)
-    return last - timedelta(days=3652), last
+    """From 2005 up to and including yesterday. Today's price is not final yet."""
+    return FIRST_DAY, (today or date.today()) - timedelta(days=1)
 
 
 def _seconds(day: date) -> int:

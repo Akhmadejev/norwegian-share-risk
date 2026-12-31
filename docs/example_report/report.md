@@ -1,110 +1,120 @@
 # How do I lower the risk?
 
-Period: 29 December 2016 to 29 December 2026, 2,494 trading days. All amounts start from 100,000 kr.
+The last ten years are 30 December 2016 to 30 December 2026, and the long view starts on 03 January 2005.
+All amounts start from 100,000 kr.
+4 prices that were plainly wrong were left out.
 
-## Three ways to invest
+## The last ten years
 
-| | Established companies | Green and new technology | Oslo Børs |
+|  | Established companies | Green and new technology | Oslo Børs |
 |---|---:|---:|---:|
-| Value at the end | 340,543 kr | 388,961 kr | 319,338 kr |
-| Deepest fall | 28% (Nov 2019 to Mar 2020) | 60% (Jan 2021 to Nov 2025) | 33% (Jan 2020 to Mar 2020) |
-| Longest wait for a new top | 1.0 years | 5.9 years | 1.3 years |
-| Worst day | -7.6% (12 Mar 2020) | -11.8% (12 Mar 2020) | -8.8% (12 Mar 2020) |
-| Worst month | -12% (September 2022) | -19% (September 2023) | -15% (March 2020) |
+| Value at the end | 385,928 kr | 301,630 kr | 339,445 kr |
+| Deepest fall | 43% | 65% | 34% |
+| Longest wait for a new top | 1.3 years | 5.9 years | 2.3 years |
 
 ![Value over time](value.png)
 
-## The pandemic
+The change before, during and after the pandemic:
 
-The change in value before, during and after the one real crisis in the period.
-
-| | Established companies | Green and new technology | Oslo Børs |
+|  | Established companies | Green and new technology | Oslo Børs |
 |---|---:|---:|---:|
-| Before the pandemic | +36% | +266% | +36% |
-| The crash, five weeks | -24% | -34% | -32% |
-| The rebound, to the end of 2021 | +81% | +179% | +89% |
-| From 2022 | +82% | -42% | +82% |
+| Before the pandemic | +40% | +171% | +36% |
+| The crash, five weeks | -39% | -41% | -30% |
+| The rebound, to the end of 2021 | +82% | +243% | +81% |
+| From 2022 | +150% | -45% | +96% |
 
 ## Own several companies
 
-The deepest fall, on average, by how many of the twelve companies I own in equal parts.
+The deepest fall, on average, by how many of the 30 companies I own in equal parts.
 
-| Companies | 1 | 2 | 4 | 8 | 12 |
-|---|---:|---:|---:|---:|---:|
-| Deepest fall | 61% | 51% | 39% | 31% | 31% |
+| Companies | 1 | 2 | 5 | 10 | 20 | 30 |
+|---|---:|---:|---:|---:|---:|---:|
+| Deepest fall | 64% | 60% | 51% | 44% | 42% | 42% |
 
 ![The deepest fall by number of companies](companies.png)
-
-Each company on its own:
-
-| Company | Basket | Deepest fall | Value at the end |
-|---|---|---:|---:|
-| Equinor (oil and gas) | Established companies | 54% | 416,503 kr |
-| DNB (bank) | Established companies | 44% | 440,423 kr |
-| Telenor (telecom) | Established companies | 42% | 213,145 kr |
-| Norsk Hydro (aluminium) | Established companies | 66% | 255,950 kr |
-| Mowi (salmon) | Established companies | 49% | 198,664 kr |
-| Yara (fertiliser) | Established companies | 35% | 212,317 kr |
-| Orkla (food and consumer goods) | Established companies | 27% | 242,160 kr |
-| Nel (hydrogen) | Green and new technology | 95% | 87,535 kr |
-| Scatec (solar power) | Green and new technology | 86% | 268,502 kr |
-| Tomra (recycling) | Green and new technology | 73% | 220,319 kr |
-| Hexagon Composites (hydrogen and gas tanks) | Green and new technology | 89% | 75,366 kr |
-| Nordic Semiconductor (chips) | Green and new technology | 75% | 562,751 kr |
 
 ## Keep the growth companies to a part of it
 
 The rest is in the established companies.
 
-| Share in green and new technology | Deepest fall | Longest wait for a new top | Value at the end |
-|---:|---:|---:|---:|
-| 0% | 28% | 1.0 years | 340,543 kr |
-| 20% | 28% | 1.3 years | 375,767 kr |
-| 40% | 30% | 2.5 years | 399,995 kr |
-| 60% | 33% | 5.1 years | 410,765 kr |
-| 80% | 46% | 5.9 years | 406,952 kr |
-| 100% | 60% | 5.9 years | 388,961 kr |
+| Share in growth companies | Deepest fall | Longest wait | Value at the end |
+|---|---:|---:|---:|
+| 0% | 43% | 1.3 years | 385,928 kr |
+| 20% | 42% | 1.0 years | 387,165 kr |
+| 40% | 42% | 2.4 years | 378,314 kr |
+| 60% | 43% | 4.4 years | 360,093 kr |
+| 80% | 51% | 5.1 years | 333,897 kr |
+| 100% | 65% | 5.9 years | 301,630 kr |
 
 ![The deepest fall and the longest wait by share in growth companies](mix.png)
-
-## Give it time
-
-Every trading day is a day I could have bought on.
-The table shows how many of those days ended with a loss after one, three and five years, and the worst that happened.
-
-| | Held for | Ended with a loss | Worst | Typical |
-|---|---:|---:|---:|---:|
-| Established companies | 1 year | 11% | -19% | +13% |
-| Established companies | 3 years | 1% | -5% | +42% |
-| Established companies | 5 years | 0% | +49% | +82% |
-| Green and new technology | 1 year | 41% | -39% | +10% |
-| Green and new technology | 3 years | 47% | -57% | +9% |
-| Green and new technology | 5 years | 31% | -56% | +81% |
-| Oslo Børs | 1 year | 18% | -28% | +12% |
-| Oslo Børs | 3 years | 1% | -9% | +32% |
-| Oslo Børs | 5 years | 0% | +34% | +67% |
-
-![How often a holding period ended with a loss](holding.png)
 
 ## A bit every month
 
 1,000 kr put in on the first trading day of every month, instead of everything on day one.
 
-| | Established companies | Green and new technology | Oslo Børs |
+|  | Established companies | Green and new technology | Oslo Børs |
 |---|---:|---:|---:|
 | Paid in | 121,000 kr | 121,000 kr | 121,000 kr |
-| Worth at the end | 248,394 kr | 169,322 kr | 247,592 kr |
+| Worth at the end | 300,330 kr | 158,841 kr | 259,053 kr |
+
+## Since 2005
+
+![The market since 2005](long.png)
+
+|  | Fall from the top | Back at the old top after |
+|---|---:|---:|
+| The financial crisis, May 2008 | 65% | 5.2 years |
+| The oil price fall, April 2015 | 24% | 1.6 years |
+| The pandemic, January 2020 | 32% | 1.0 years |
+
+Every trading day is a day I could have bought on.
+The table shows how many of those days ended with a loss, and the worst that happened.
+
+|  | Held for | Ended with a loss | Worst | Typical |
+|---|---:|---:|---:|---:|
+| Oslo Børs since 2005 | 1 year | 23% | -61% | +15% |
+| Oslo Børs since 2005 | 3 years | 14% | -44% | +33% |
+| Oslo Børs since 2005 | 5 years | 4% | -18% | +60% |
+| Oslo Børs since 2005 | 10 years | 0% | +43% | +149% |
+| Green and new technology, ten years | 1 year | 39% | -41% | +14% |
+| Green and new technology, ten years | 3 years | 46% | -61% | +10% |
+| Green and new technology, ten years | 5 years | 39% | -55% | +52% |
+
+![How often a holding period ended with a loss](holding.png)
+
+## Can a model choose better than equal parts?
+
+The model finds the weights that would have given the smallest swings over the last year.
+It chooses again every month, and only ever from the days before.
+
+The twenty established companies, from January 2006:
+
+|  | Swings in a year | Deepest fall | Longest wait | Value at the end |
+|---|---:|---:|---:|---:|
+| The model | 15% | 51% | 2.0 years | 2,133,524 kr |
+| Equal parts | 21% | 63% | 2.5 years | 1,828,260 kr |
+
+The model held most of AF Gruppen (20%), Orkla (15%), Telenor (12%).
+
+All 30 companies, from January 2018:
+
+|  | Swings in a year | Deepest fall | Longest wait | Value at the end |
+|---|---:|---:|---:|---:|
+| The model | 13% | 27% | 1.3 years | 338,231 kr |
+| Equal parts | 19% | 42% | 2.0 years | 310,296 kr |
+
+The model held most of Orkla (20%), Telenor (17%), AF Gruppen (12%).
 
 ## What a risk formula says
 
 Banks and funds put a number on a bad day with a formula, which says that the loss will be larger than this on only one day in a hundred.
-I tested three versions of it, each day using only the days before it, and counted the days when the loss was larger.
+I tested three versions of it on the last ten years, each day using only the days before it, and counted the days when the loss was larger.
 
 | Days the loss was larger | Promised | Bell curve | Past losses | Recent days weighted |
 |---|---:|---:|---:|---:|
-| Established companies | 22 | 46 | 36 | 49 |
-| Green and new technology | 22 | 43 | 36 | 48 |
-| Oslo Børs | 22 | 56 | 34 | 54 |
+| Established companies | 22 | 52 | 34 | 50 |
+| Green and new technology | 22 | 43 | 35 | 46 |
+| Oslo Børs | 22 | 53 | 36 | 52 |
 
 9 of the 9 fail a statistical test, which means the count is too far from the promise to be bad luck.
 
@@ -112,10 +122,10 @@ I tested three versions of it, each day using only the days before it, and count
 
 Ten thousand possible years, built from four-week stretches of the days that did happen:
 
-| | A bad year, 1 in 20 | A typical year | A good year, 1 in 20 | Years with a loss |
+|  | A bad year, 1 in 20 | A typical year | A good year, 1 in 20 | With a loss |
 |---|---:|---:|---:|---:|
-| Established companies | -12% | +13% | +40% | 18% |
-| Green and new technology | -33% | +15% | +91% | 33% |
-| Oslo Børs | -16% | +13% | +41% | 20% |
+| Established companies | -20% | +16% | +49% | 20% |
+| Green and new technology | -36% | +11% | +90% | 37% |
+| Oslo Børs | -14% | +13% | +42% | 20% |
 
 Prices: Yahoo Finance. This is a look at history. It is not advice about what to buy.

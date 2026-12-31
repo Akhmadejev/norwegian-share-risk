@@ -3,10 +3,9 @@ from datetime import date
 from downside.fetch import default_period, fetch_prices, url_for
 
 
-def test_default_period_ends_yesterday_and_covers_ten_years():
+def test_default_period_starts_in_2005_and_ends_yesterday():
     first, last = default_period(today=date(2026, 12, 30))
-    assert last == date(2026, 12, 29)
-    assert first == date(2016, 12, 29)
+    assert (first, last) == (date(2005, 1, 1), date(2026, 12, 29))
 
 
 def test_url_covers_the_whole_last_day():

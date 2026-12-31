@@ -74,7 +74,7 @@ def companies_figure(falls: pd.Series) -> Figure:
             f"{depth[count]:.0f} %", (count, depth[count]), xytext=(0, 9),
             textcoords="offset points", ha="center", fontsize=9, color=INK,
         )
-    ax.set_xticks(list(depth.index))
+    ax.set_xticks([count for count in depth.index if count == 1 or count % 5 == 0])
     ax.set_ylim(0, depth.max() * 1.18)
     ax.set_xlabel("Number of companies owned, in equal parts", color=MUTED, fontsize=9)
     ax.yaxis.set_major_formatter(per_cent)
@@ -99,25 +99,50 @@ def mix_figure(table: pd.DataFrame) -> Figure:
     return fig
 
 
-def holding_figure(tables: dict[str, pd.DataFrame]) -> Figure:
-    """How often a holding period ended with a loss, for each of the three."""
+def holding_figure(tables: dict[str, pd.DataFrame], subtitle: str) -> Figure:
+    """How often a holding period ended with a loss, for each series it is given."""
     fig = Figure(figsize=(8.6, 4.4), layout="constrained")
     ax = fig.subplots()
-    width = 0.26
+    width = 0.78 / len(tables)
     for place, (name, table) in enumerate(tables.items()):
-        positions = [row + (place - 1) * width for row in range(len(table))]
+        offset = (place - (len(tables) - 1) / 2) * width
         bars = ax.bar(
-            positions, table["share_with_loss"] * 100, width=width - 0.03,
-            color=COLOURS[name], label=name,
+            [row + offset for row in range(len(table))], table["share_with_loss"] * 100,
+            width=width - 0.04, color=COLOURS[name], label=name,
         )
-        ax.bar_label(bars, fmt="%.0f %%", fontsize=8.5, color=INK, padding=2)
+        ax.bar_label(bars, fmt="%.0f %%", fontsize=9, color=INK, padding=2)
     years = list(next(iter(tables.values())).index)
     labels = [f"Held for {count} year{'s' * (count > 1)}" for count in years]
     ax.set_xticks(range(len(years)), labels)
     ax.yaxis.set_major_formatter(per_cent)
-    ax.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncols=3)
+    if len(tables) > 1:
+        ax.legend(
+            frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncols=3
+        )
     _tidy(ax)
-    _title(ax, "How often did it end with a loss?", "Out of every possible day to buy on.")
+    _title(ax, "How often did it end with a loss?", subtitle)
+    return fig
+
+
+def long_figure(value: pd.Series, amount: float, crises: dict[str, tuple]) -> Figure:
+    """The market since 2005, with the crises marked."""
+    fig = Figure(figsize=(8.6, 4.4), layout="constrained")
+    ax = fig.subplots()
+    for name, (first, last) in crises.items():
+        if value.index[0] <= first and last <= value.index[-1]:
+            ax.axvspan(first, last, color="#ececec", lw=0)
+            ax.annotate(
+                name, (first, 1), xycoords=("data", "axes fraction"), xytext=(2, -4),
+                textcoords="offset points", ha="left", va="top", fontsize=8.5, color=MUTED,
+            )
+    ax.plot(value.index, value * amount, color="#4a4a4a", linewidth=1.8)
+    ax.axhline(amount, color=MUTED, linewidth=0.8)
+    ax.set_ylim(bottom=0)
+    ax.set_ylabel("Kroner", color=MUTED, fontsize=9)
+    ax.yaxis.set_major_formatter(kroner)
+    _tidy(ax)
+    _title(ax, f"{amount:,.0f} kr in Oslo Børs since {value.index[0].year}",
+           "The 25 most traded shares, dividends included.")
     return fig
 
 

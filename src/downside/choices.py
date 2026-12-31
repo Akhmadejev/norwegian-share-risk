@@ -8,6 +8,7 @@ every month. Each function takes prices or returns and answers one of those.
 from __future__ import annotations
 
 from itertools import combinations
+from math import comb
 
 import numpy as np
 import pandas as pd
@@ -18,18 +19,20 @@ from downside.history import deepest_fall, longest_wait
 def number_of_companies(returns: pd.DataFrame, *, draws: int = 300, seed: int = 1) -> pd.Series:
     """The average deepest fall when owning 1, 2, 3 and so on of the companies in equal parts.
 
-    There are thousands of ways to pick six companies out of twelve, so for
-    each number at most `draws` selections are tried, picked at random.
+    There are millions of ways to pick ten companies out of thirty, so when
+    there are more than `draws` ways, that many are picked at random.
     """
     rng = np.random.default_rng(seed)
+    names = list(returns.columns)
     falls = {}
-    for count in range(1, len(returns.columns) + 1):
-        selections = list(combinations(returns.columns, count))
-        if len(selections) > draws:
-            selections = [selections[i] for i in rng.choice(len(selections), draws, replace=False)]
+    for count in range(1, len(names) + 1):
+        if comb(len(names), count) <= draws:
+            selections = [list(companies) for companies in combinations(names, count)]
+        else:
+            selections = [list(rng.choice(names, count, replace=False)) for _ in range(draws)]
         falls[count] = np.mean(
             [
-                deepest_fall((1 + returns[list(companies)].mean(axis=1)).cumprod()).depth
+                deepest_fall((1 + returns[companies].mean(axis=1)).cumprod()).depth
                 for companies in selections
             ]
         )

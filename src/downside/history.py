@@ -65,3 +65,17 @@ def change_between(prices: pd.Series, first: pd.Timestamp, last: pd.Timestamp) -
     if first >= last:
         return None
     return float(prices.asof(last) / prices.asof(first) - 1)
+
+
+def fall_within(prices: pd.Series, first: pd.Timestamp, last: pd.Timestamp) -> Fall | None:
+    """The deepest fall that started and reached its bottom between two days.
+
+    When it got back to the old top is looked for in all the prices, also after
+    the last day. None is returned if the prices do not cover the two days.
+    """
+    if prices.index[0] > first or prices.index[-1] < last:
+        return None
+    fall = deepest_fall(prices.loc[first:last])
+    after = prices.loc[fall.bottom :]
+    back = after[after >= prices.loc[fall.peak]]
+    return Fall(fall.peak, fall.bottom, fall.depth, back.index[0] if len(back) else None)
