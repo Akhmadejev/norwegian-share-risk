@@ -1,4 +1,4 @@
-"""Write the report: what happened, whether the risk formula held, and what a bad year is."""
+"""Write the report: what happened, what lowered the risk, and whether the risk formula held."""
 
 from __future__ import annotations
 
@@ -6,23 +6,39 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from matplotlib.figure import Figure
 
+from downside import figures
 from downside.backtest import Backtest, backtest
-from downside.history import deepest_fall, worst_day, worst_month
+from downside.choices import holding, mixes, monthly_saving, number_of_companies
+from downside.fetch import COMPANIES
+from downside.history import (
+    change_between,
+    deepest_fall,
+    longest_wait,
+    worst_day,
+    worst_month,
+)
 from downside.prices import (
     BASKETS,
     ESTABLISHED_BASKET,
     GROWTH_BASKET,
-    OSLO,
     daily_returns,
     values,
 )
 from downside.simulate import one_year_outcomes
-from downside.var import LEVEL, MODELS, bell_curve
+from downside.var import MODELS, bell_curve
 
-COLOURS = {ESTABLISHED_BASKET: "#1f5a99", GROWTH_BASKET: "#2e7d4f", OSLO: "#4a4a4a"}
-BREACH_COLOUR = "#c0392b"
+MONTHS_TO_SAVE = 100  # the monthly amount is the lump sum spread over this many months
+
+# The pandemic is the one real crisis in the period, so it gets a table of its own.
+# World markets peaked on 19 February 2020 and reached the bottom on 23 March.
+CRASH = (pd.Timestamp("2020-02-19"), pd.Timestamp("2020-03-23"))
+PERIODS = {
+    "Before the pandemic": (pd.Timestamp.min, CRASH[0]),
+    "The crash, five weeks": CRASH,
+    "The rebound, to the end of 2021": (CRASH[1], pd.Timestamp("2021-12-31")),
+    "From 2022": (pd.Timestamp("2021-12-31"), pd.Timestamp.max),
+}
 
 
 def backtests(returns: pd.Series) -> list[Backtest]:
@@ -41,105 +57,6 @@ def bad_year(outcomes: np.ndarray) -> dict[str, float]:
     }
 
 
-def bad_day(returns: pd.Series) -> float:
-    """The loss that was exceeded on one trading day in a hundred."""
-    return float(returns.quantile(1 - LEVEL))
-
-
-def value_figure(value: pd.DataFrame, amount: float) -> Figure:
-    fig = Figure(figsize=(8, 4.2), layout="tight")
-    ax = fig.subplots()
-    for name in value.columns:
-        ax.plot(value.index, value[name] * amount, label=name, color=COLOURS[name], linewidth=1.6)
-    ax.axhline(amount, color="black", linewidth=0.6)
-    ax.set_ylabel("Value in kroner")
-    ax.set_title(f"What {amount:,.0f} kr became")
-    ax.yaxis.set_major_formatter(lambda x, _: f"{x:,.0f}")
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.grid(axis="y", alpha=0.3)
-    ax.legend(frameon=False)
-    return fig
-
-
-def breach_figure(returns: pd.Series, name: str) -> Figure:
-    """Daily returns with the bell curve's worst-case line, and the days that went below it."""
-    risk = bell_curve(returns)
-    result = backtest("Bell curve", returns, risk)
-    fig = Figure(figsize=(8, 4.2), layout="tight")
-    ax = fig.subplots()
-    ax.plot(
-        risk.index,
-        returns.loc[risk.index] * 100,
-        color="#9aa0a6",
-        linewidth=0.6,
-        label="Daily change",
-    )
-    ax.plot(
-        risk.index,
-        -risk * 100,
-        color="black",
-        linewidth=1.2,
-        label="Formula: worse than this 1 day in 100",
-    )
-    ax.scatter(
-        result.breach_days,
-        returns.loc[result.breach_days] * 100,
-        color=BREACH_COLOUR,
-        s=14,
-        zorder=3,
-        label=f"Worse than the formula said ({result.breaches} days)",
-    )
-    ax.set_ylabel("Change in one day, per cent")
-    ax.set_title(f"{name}: the days the formula did not see coming")
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncols=3, fontsize=8)
-    return fig
-
-
-def year_figure(outcomes: dict[str, np.ndarray]) -> Figure:
-    """One bar per investment, from a bad year to a good year, with the typical year marked."""
-    fig = Figure(figsize=(8, 3.2), layout="tight")
-    ax = fig.subplots()
-    for row, (name, years) in enumerate(reversed(outcomes.items())):
-        summary = bad_year(years)
-        ax.plot(
-            [summary["bad"] * 100, summary["good"] * 100],
-            [row, row],
-            color=COLOURS[name],
-            linewidth=8,
-            alpha=0.5,
-            solid_capstyle="butt",
-        )
-        ax.plot(summary["typical"] * 100, row, "o", color=COLOURS[name], markersize=9)
-        ax.annotate(
-            f"{summary['bad']:+.0%}",
-            (summary["bad"] * 100, row),
-            (-6, 0),
-            textcoords="offset points",
-            ha="right",
-            va="center",
-            fontsize=9,
-        )
-        ax.annotate(
-            f"{summary['good']:+.0%}",
-            (summary["good"] * 100, row),
-            (6, 0),
-            textcoords="offset points",
-            ha="left",
-            va="center",
-            fontsize=9,
-        )
-    ax.axvline(0, color="black", linewidth=0.8)
-    ax.set_yticks(range(len(outcomes)), list(reversed(outcomes)))
-    ax.set_ylim(-0.6, len(outcomes) - 0.4)
-    ax.margins(x=0.12)
-    ax.set_xlabel("Change over one year, per cent")
-    ax.set_title("One year: from a bad year (1 in 20) to a good year (1 in 20), dot is typical")
-    ax.spines[["top", "right", "left"]].set_visible(False)
-    ax.tick_params(axis="y", length=0)
-    return fig
-
-
 def _kr(amount: float) -> str:
     return f"{amount:,.0f} kr"
 
@@ -147,9 +64,8 @@ def _kr(amount: float) -> str:
 def _history_rows(value: pd.DataFrame, amount: float) -> list[str]:
     rows = {
         "Value at the end": [],
-        "Highest value": [],
         "Deepest fall": [],
-        "Back at the old top": [],
+        "Longest wait for a new top": [],
         "Worst day": [],
         "Worst month": [],
     }
@@ -160,14 +76,21 @@ def _history_rows(value: pd.DataFrame, amount: float) -> list[str]:
         day, day_loss = worst_day(returns)
         month, month_loss = worst_month(returns)
         rows["Value at the end"].append(_kr(series.iloc[-1] * amount))
-        rows["Highest value"].append(f"{_kr(series.max() * amount)} ({series.idxmax():%B %Y})")
-        rows["Deepest fall"].append(f"{fall.depth:.0%} ({fall.peak:%b %Y} to {fall.bottom:%b %Y})")
-        rows["Back at the old top"].append(
-            f"{fall.recovered:%B %Y}" if fall.recovered else "Not yet"
-        )
+        rows["Deepest fall"].append(f"{-fall.depth:.0%} ({fall.peak:%b %Y} to {fall.bottom:%b %Y})")
+        rows["Longest wait for a new top"].append(f"{longest_wait(series):.1f} years")
         rows["Worst day"].append(f"{day_loss:.1%} ({day:%d %b %Y})")
         rows["Worst month"].append(f"{month_loss:.0%} ({month.strftime('%B %Y')})")
     return [f"| {label} | {' | '.join(cells)} |" for label, cells in rows.items()]
+
+
+def _period_rows(value: pd.DataFrame) -> list[str]:
+    """The change in each of the three, period by period. Periods without prices are left out."""
+    rows = []
+    for label, (first, last) in PERIODS.items():
+        changes = [change_between(value[name], first, last) for name in value.columns]
+        if None not in changes:
+            rows.append(f"| {label} | {' | '.join(f'{change:+.0%}' for change in changes)} |")
+    return rows
 
 
 def _company_rows(prices: pd.DataFrame, amount: float) -> list[str]:
@@ -176,97 +99,164 @@ def _company_rows(prices: pd.DataFrame, amount: float) -> list[str]:
         for ticker, name in companies.items():
             alone = prices[ticker] / prices[ticker].iloc[0]
             rows.append(
-                f"| {name} | {basket} | {deepest_fall(alone).depth:.0%} "
-                f"| {bad_day(daily_returns(alone)):.1%} | {_kr(alone.iloc[-1] * amount)} |"
+                f"| {name} | {basket} | {-deepest_fall(alone).depth:.0%} "
+                f"| {_kr(alone.iloc[-1] * amount)} |"
             )
     return rows
 
 
-def _spreading_lines(prices: pd.DataFrame, value: pd.DataFrame) -> list[str]:
-    """How much smaller the deepest fall is when the companies are held together."""
-    lines = []
-    for basket, companies in BASKETS.items():
-        alone = np.mean([deepest_fall(prices[ticker]).depth for ticker in companies])
-        together = deepest_fall(value[basket]).depth
-        lines.append(
-            f"- {basket}: on their own the companies fell {-alone:.0%} on average at the "
-            f"deepest. Held together they fell {-together:.0%}."
-        )
-    return lines
-
-
 def write_report(prices: pd.DataFrame, out_dir: Path, amount: float = 100_000) -> Path:
-    """Write report.md and three figures to out_dir and return the path of the report."""
+    """Write report.md and its figures to out_dir and return the path of the report."""
     out_dir.mkdir(parents=True, exist_ok=True)
     value = values(prices)
     returns = daily_returns(value)
-    outcomes = {name: one_year_outcomes(returns[name]) for name in value.columns}
+    names = list(value.columns)
 
-    value_figure(value, amount).savefig(out_dir / "value.png", dpi=120)
-    breach_figure(returns[GROWTH_BASKET], GROWTH_BASKET).savefig(out_dir / "breaches.png", dpi=120)
-    year_figure(outcomes).savefig(out_dir / "year.png", dpi=120)
+    falls = number_of_companies(daily_returns(prices[list(COMPANIES)]))
+    mix = mixes(returns[ESTABLISHED_BASKET], returns[GROWTH_BASKET])
+    held = {name: holding(value[name]) for name in names}
+    monthly = amount / MONTHS_TO_SAVE
+    saved = {name: monthly_saving(value[name], monthly) for name in names}
+    outcomes = {name: bad_year(one_year_outcomes(returns[name])) for name in names}
+    tested = {name: backtests(returns[name]) for name in names}
+    growth_risk = bell_curve(returns[GROWTH_BASKET])
+    growth_test = backtest("Bell curve", returns[GROWTH_BASKET], growth_risk)
 
+    shown = [count for count in (1, 2, 4, 8, 12, len(falls)) if count <= len(falls)]
+    shown = sorted(set(shown))
+
+    def save(figure, name: str) -> None:
+        figure.savefig(out_dir / name, dpi=150)
+
+    save(figures.value_figure(value, amount, CRASH), "value.png")
+    save(figures.companies_figure(falls), "companies.png")
+    save(figures.mix_figure(mix), "mix.png")
+    save(figures.holding_figure(held), "holding.png")
+    save(
+        figures.breach_figure(returns[GROWTH_BASKET], growth_risk, growth_test, GROWTH_BASKET),
+        "breaches.png",
+    )
+
+    header = f"| | {' | '.join(names)} |"
+    divider = f"|---|{'---:|' * len(names)}"
     lines = [
-        "# How much could I lose?",
+        "# How do I lower the risk?",
         "",
         f"Period: {value.index[0]:%d %B %Y} to {value.index[-1]:%d %B %Y}, "
         f"{len(value):,} trading days. All amounts start from {_kr(amount)}.",
         "",
-        "## What happened",
+        "## Three ways to invest",
         "",
-        f"| | {' | '.join(value.columns)} |",
-        f"|---|{'---|' * len(value.columns)}",
+        header,
+        divider,
         *_history_rows(value, amount),
         "",
         "![Value over time](value.png)",
         "",
-        "## Company by company",
+        "## The pandemic",
         "",
-        "A bad day is the loss that was exceeded on one trading day in a hundred.",
+        "The change in value before, during and after the one real crisis in the period.",
         "",
-        "| Company | Basket | Deepest fall | A bad day | Value at the end |",
-        "|---|---|---:|---:|---:|",
+        header,
+        divider,
+        *_period_rows(value),
+        "",
+        "## Own several companies",
+        "",
+        "The deepest fall, on average, by how many of the twelve companies I own in equal parts.",
+        "",
+        "| Companies | " + " | ".join(str(count) for count in shown) + " |",
+        "|---|" + "---:|" * len(shown),
+        "| Deepest fall | " + " | ".join(f"{-falls[count]:.0%}" for count in shown) + " |",
+        "",
+        "![The deepest fall by number of companies](companies.png)",
+        "",
+        "Each company on its own:",
+        "",
+        "| Company | Basket | Deepest fall | Value at the end |",
+        "|---|---|---:|---:|",
         *_company_rows(prices, amount),
         "",
-        "Spreading the money helps:",
+        "## Keep the growth companies to a part of it",
         "",
-        *_spreading_lines(prices, value),
+        "The rest is in the established companies.",
         "",
-        "## Did the risk formula hold?",
-        "",
-        "Each method says, every day, which loss should be exceeded on only one day in a hundred.",
-        "The table counts the days when the loss was larger.",
-        "",
-        "| | Method | Days tested | Promised | Happened | Verdict |",
-        "|---|---|---:|---:|---:|---|",
+        "| Share in green and new technology | Deepest fall | Longest wait for a new top "
+        "| Value at the end |",
+        "|---:|---:|---:|---:|",
     ]
-    for name in value.columns:
-        for result in backtests(returns[name]):
+    for share, row in mix.iloc[::2].iterrows():
+        lines.append(
+            f"| {share:.0%} | {-row['deepest_fall']:.0%} | {row['longest_wait']:.1f} years "
+            f"| {_kr(row['end_value'] * amount)} |"
+        )
+    lines += [
+        "",
+        "![The deepest fall and the longest wait by share in growth companies](mix.png)",
+        "",
+        "## Give it time",
+        "",
+        "Every trading day is a day I could have bought on.",
+        "The table shows how many of those days ended with a loss after one, three and five years, "
+        "and the worst that happened.",
+        "",
+        "| | Held for | Ended with a loss | Worst | Typical |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for name, table in held.items():
+        for years, row in table.iterrows():
             lines.append(
-                f"| {name} | {result.model} | {result.days:,} | {result.expected:.0f} "
-                f"| {result.breaches} | {result.verdict} |"
+                f"| {name} | {years} year{'s' * (years > 1)} | {row['share_with_loss']:.0%} "
+                f"| {row['worst']:+.0%} | {row['typical']:+.0%} |"
             )
+    lines += [
+        "",
+        "![How often a holding period ended with a loss](holding.png)",
+        "",
+        "## A bit every month",
+        "",
+        f"{_kr(monthly)} put in on the first trading day of every month, "
+        "instead of everything on day one.",
+        "",
+        header,
+        divider,
+        "| Paid in | " + " | ".join(_kr(saved[name][0]) for name in names) + " |",
+        "| Worth at the end | " + " | ".join(_kr(saved[name][1]) for name in names) + " |",
+        "",
+        "## What a risk formula says",
+        "",
+        "Banks and funds put a number on a bad day with a formula, which says that the loss "
+        "will be larger than this on only one day in a hundred.",
+        "I tested three versions of it, each day using only the days before it, and counted "
+        "the days when the loss was larger.",
+        "",
+        "| Days the loss was larger | Promised | " + " | ".join(MODELS) + " |",
+        "|---|---:|" + "---:|" * len(MODELS),
+    ]
+    for name, results in tested.items():
+        counts = " | ".join(str(result.breaches) for result in results)
+        lines.append(f"| {name} | {results[0].expected:.0f} | {counts} |")
+    verdicts = [result.verdict for results in tested.values() for result in results]
+    lines += [
+        "",
+        f"{verdicts.count('fails')} of the {len(verdicts)} fail a statistical test, which means "
+        "the count is too far from the promise to be bad luck.",
+    ]
     lines += [
         "",
         "![Days worse than the formula said](breaches.png)",
         "",
-        "## What one year can look like",
-        "",
-        "Ten thousand possible years, built from four-week stretches of the days that did happen.",
+        "Ten thousand possible years, built from four-week stretches of the days that did happen:",
         "",
         "| | A bad year, 1 in 20 | A typical year | A good year, 1 in 20 | Years with a loss |",
         "|---|---:|---:|---:|---:|",
     ]
-    for name, years in outcomes.items():
-        summary = bad_year(years)
+    for name, summary in outcomes.items():
         lines.append(
-            f"| {name} | {summary['bad']:+.0%} ({_kr(amount * (1 + summary['bad']))} left) "
-            f"| {summary['typical']:+.0%} | {summary['good']:+.0%} "
-            f"| {summary['share_with_loss']:.0%} |"
+            f"| {name} | {summary['bad']:+.0%} | {summary['typical']:+.0%} "
+            f"| {summary['good']:+.0%} | {summary['share_with_loss']:.0%} |"
         )
     lines += [
-        "",
-        "![Simulated years](year.png)",
         "",
         "Prices: Yahoo Finance. This is a look at history. It is not advice about what to buy.",
         "",

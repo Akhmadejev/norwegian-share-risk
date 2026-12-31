@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "downside"
 version = "0.1.0"
-description = "How much can Norwegian shares fall, and can the standard risk formula be trusted?"
+description = "What lowered the risk of owning Norwegian shares over ten years?"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

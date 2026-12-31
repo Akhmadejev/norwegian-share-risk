@@ -19,10 +19,12 @@ def test_pipeline_writes_the_report_and_its_figures(raw_dir, tmp_path, capsys):
     assert "750 trading days" in text
     assert "All amounts start from 50,000 kr." in text
     assert "| | Established companies | Green and new technology | Oslo Børs |" in text
-    assert "| Green and new technology | Bell curve | 499 |" in text
-    assert "| Oslo Børs | Recent days weighted | 499 |" in text
+    assert "| Days the loss was larger | Promised | Bell curve | Past losses |" in text
     assert "| Equinor (oil and gas) | Established companies |" in text
     assert "| Nel (hydrogen) | Green and new technology |" in text
-    for figure in ("value.png", "breaches.png", "year.png"):
+    assert "| Oslo Børs | 1 year |" in text
+    # 35 months of 500 kr, which is the amount spread over a hundred months.
+    assert "| Paid in | 17,500 kr | 17,500 kr | 17,500 kr |" in text
+    for figure in ("value.png", "companies.png", "mix.png", "holding.png", "breaches.png"):
         assert (tmp_path / "reports" / figure).stat().st_size > 0
     assert "Report written to" in capsys.readouterr().out
