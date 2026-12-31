@@ -1,0 +1,57 @@
+"""Can a model choose the weights better than equal parts?
+
+The model is the textbook one for lowering risk. It looks at how much each
+company swings and how much they move together, and finds the weights that
+would have given the calmest basket. No company can have less than nothing.
+
+The only honest way to try it is to choose the weights from the past and see
+how they did afterwards, which is what follow() does.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+WINDOW = 250  # the model looks at the last year of trading days
+
+
+def _onto_shares(values: np.ndarray) -> np.ndarray:
+    """The closest set of weights that are zero or more and add up to one."""
+    ordered = np.sort(values)[::-1]
+    running = np.cumsum(ordered) - 1
+    counts = np.arange(1, len(values) + 1)
+    kept = counts[ordered - running / counts > 0][-1]
+    return np.maximum(values - running[kept - 1] / kept, 0)
+
+
+def calmest_weights(returns: pd.DataFrame, steps: int = 2_000) -> pd.Series:
+    """The weights that give the smallest swings on these days, none of them below zero.
+
+    Found by taking small steps downhill from equal parts and moving back to
+    proper weights after each step.
+    """
+    together = returns.cov().to_numpy()
+    step = 1 / np.linalg.eigvalsh(together)[-1]
+    weights = np.full(len(together), 1 / len(together))
+    for _ in range(steps):
+        weights = _onto_shares(weights - step * together @ weights)
+    return pd.Series(weights, index=returns.columns)
+
+
+def follow(returns: pd.DataFrame, window: int = WINDOW) -> tuple[pd.Series, pd.DataFrame]:
+    """Choose new weights on the first trading day of every month, from the days before it.
+
+    Returns the daily return of following the model, and the weights it chose
+    month by month. The first year has no return, since the model needs a year
+    to look back on.
+    """
+    months = returns.index.to_period("M")
+    first_days = np.flatnonzero(months[1:] != months[:-1]) + 1
+    chosen = {}
+    for position in first_days[first_days >= window]:
+        looked_at = returns.iloc[position - window : position]
+        chosen[returns.index[position]] = calmest_weights(looked_at)
+    weights = pd.DataFrame(chosen).T
+    held = weights.reindex(returns.index).ffill().dropna()
+    return (held * returns.loc[held.index]).sum(axis=1), weights
