@@ -56,6 +56,8 @@ I let it choose again every month among all thirty companies, only ever from the
 
 It mostly held Orkla, Telenor and AF Gruppen, so what the model really does is find the dull companies.
 It also held up through 2008, where it fell 51 % against 63 % for equal parts of the twenty established companies.
+The price is that it trades a lot, about twice the value of the whole basket every year, so I charge it 0.2 % of everything it buys or sells.
+That takes away about half of what it earned over equal parts, and leaves the falls where they were.
 
 ### Saving every month made the gap bigger
 
@@ -116,7 +118,7 @@ The code is in `src/downside/`, with one file for each step: the download, the p
 ## Limits
 
 - I picked the companies today, knowing how it went. The established basket beat the market by a wide margin, and part of that is hindsight, so I trust its falls more than its gains.
-- There are no trading costs, fees or tax, and the model changes its weights every month, which costs more than buying and holding.
+- Only the model pays for its trading. The baskets are put back to equal parts every day for free, and there are no fees or tax.
 - This is one small market over 22 years with three crises in it.
 - Four prices in the source were plainly wrong and are left out.
 

@@ -86,24 +86,27 @@ The table shows how many of those days ended with a loss, and the worst that hap
 
 The model finds the weights that would have given the smallest swings over the last year.
 It chooses again every month, and only ever from the days before.
+It pays 0.2% of everything it buys or sells, taken from its return.
 
 The twenty established companies, from January 2006:
 
 |  | Swings in a year | Deepest fall | Longest wait | Value at the end |
 |---|---:|---:|---:|---:|
-| The model | 15% | 51% | 2.0 years | 2,133,524 kr |
+| The model | 15% | 51% | 2.0 years | 1,958,566 kr |
 | Equal parts | 21% | 63% | 2.5 years | 1,828,260 kr |
 
 The model held most of AF Gruppen (20%), Orkla (15%), Telenor (12%).
+In a year it bought and sold 2.0 times the value of the basket.
 
 All 30 companies, from January 2018:
 
 |  | Swings in a year | Deepest fall | Longest wait | Value at the end |
 |---|---:|---:|---:|---:|
-| The model | 13% | 27% | 1.3 years | 338,231 kr |
+| The model | 13% | 27% | 1.3 years | 324,471 kr |
 | Equal parts | 19% | 42% | 2.0 years | 310,296 kr |
 
 The model held most of Orkla (20%), Telenor (17%), AF Gruppen (12%).
+In a year it bought and sold 2.3 times the value of the basket.
 
 ## What a risk formula says
 

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from downside.weights import calmest_weights, follow
+from downside.weights import calmest_weights, follow, traded_in_a_year
 
 
 def made_up_returns(days: int, swings: list[float], seed: int = 5) -> pd.DataFrame:
@@ -53,3 +53,23 @@ def test_the_weights_for_a_month_only_use_the_days_before_it():
     crashed.iloc[position] = -0.5
     assert list(follow(crashed, window=250)[1].iloc[0]) == pytest.approx(list(expected))
     assert result.index[0] == first_month
+
+
+def test_trading_is_paid_for_on_the_day_the_weights_change():
+    returns = made_up_returns(340, [0.01, 0.02, 0.03])
+    free, weights = follow(returns, window=250)
+    paid, _ = follow(returns, window=250, cost=0.01)
+    second_month = weights.index[1]
+    traded = (weights.iloc[1] - weights.iloc[0]).abs().sum()
+    assert traded > 0
+    assert free[second_month] - paid[second_month] == pytest.approx(traded * 0.01)
+    # Nothing is paid on the other days, and nothing for the first purchase.
+    other_days = free.index.difference(weights.index[1:])
+    assert (free[other_days] == paid[other_days]).all()
+
+
+def test_traded_in_a_year_is_twelve_average_months():
+    months = pd.date_range("2026-01-01", periods=3, freq="MS")
+    weights = pd.DataFrame({"A": [0.5, 0.6, 0.4], "B": [0.5, 0.4, 0.6]}, index=months)
+    # 0.2 is moved in the second month and 0.4 in the third.
+    assert traded_in_a_year(weights) == pytest.approx(12 * 0.3)

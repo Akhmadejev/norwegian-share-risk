@@ -28,9 +28,10 @@ from downside.prices import (
 )
 from downside.simulate import TRADING_DAYS, one_year_outcomes
 from downside.var import MODELS, bell_curve
-from downside.weights import follow
+from downside.weights import follow, traded_in_a_year
 
 MONTHS_TO_SAVE = 100  # the monthly amount is the lump sum spread over this many months
+TRADING_COST = 0.002  # the model pays this share of everything it buys or sells
 
 # World markets peaked on 19 February 2020 and reached the bottom on 23 March.
 CRASH = (pd.Timestamp("2020-02-19"), pd.Timestamp("2020-03-23"))
@@ -64,13 +65,14 @@ def bad_year(outcomes: np.ndarray) -> dict[str, float]:
     }
 
 
-def model_against_equal_parts(prices: pd.DataFrame, companies: list[str]) -> dict[str, dict]:
+def model_against_equal_parts(prices: pd.DataFrame, companies: list[str]) -> dict:
     """Follow the model and equal parts over the same days, and sum each of them up.
 
-    Also says which companies the model held most of, on average.
+    The model pays for its trading. Also says how much it trades and which
+    companies it held most of, on average.
     """
     returns = daily_returns(prices[companies])
-    model, weights = follow(returns)
+    model, weights = follow(returns, cost=TRADING_COST)
     rows = {}
     for name, series in [("The model", model), ("Equal parts", returns.mean(axis=1))]:
         value = (1 + series.loc[model.index]).cumprod()
@@ -84,6 +86,7 @@ def model_against_equal_parts(prices: pd.DataFrame, companies: list[str]) -> dic
     return {
         "rows": rows,
         "first_day": model.index[0],
+        "traded": traded_in_a_year(weights),
         "favourites": {
             COMPANIES[ticker].split(" (")[0]: share for ticker, share in favourites.items()
         },
@@ -168,7 +171,12 @@ def _model(test: dict, amount: float) -> list[str]:
     ]
     header = ["", "Swings in a year", "Deepest fall", "Longest wait", "Value at the end"]
     most = ", ".join(f"{name} ({share:.0%})" for name, share in test["favourites"].items())
-    return [*_table(header, rows), "", f"The model held most of {most}."]
+    return [
+        *_table(header, rows),
+        "",
+        f"The model held most of {most}.",
+        f"In a year it bought and sold {test['traded']:.1f} times the value of the basket.",
+    ]
 
 
 def write_report(prices: pd.DataFrame, out_dir: Path, amount: float = 100_000) -> Path:
@@ -299,6 +307,7 @@ def write_report(prices: pd.DataFrame, out_dir: Path, amount: float = 100_000) -
         "",
         "The model finds the weights that would have given the smallest swings over the last year.",
         "It chooses again every month, and only ever from the days before.",
+        f"It pays {TRADING_COST:.1%} of everything it buys or sells, taken from its return.",
         "",
         f"The twenty established companies, from {model_long['first_day']:%B %Y}:",
         "",

@@ -39,12 +39,18 @@ def calmest_weights(returns: pd.DataFrame, steps: int = 2_000) -> pd.Series:
     return pd.Series(weights, index=returns.columns)
 
 
-def follow(returns: pd.DataFrame, window: int = WINDOW) -> tuple[pd.Series, pd.DataFrame]:
+def follow(
+    returns: pd.DataFrame, window: int = WINDOW, cost: float = 0.0
+) -> tuple[pd.Series, pd.DataFrame]:
     """Choose new weights on the first trading day of every month, from the days before it.
 
     Returns the daily return of following the model, and the weights it chose
     month by month. The first year has no return, since the model needs a year
     to look back on.
+
+    Changing the weights means selling some shares and buying others. The cost
+    is a share of everything that is bought or sold, and it is taken from the
+    return on the day the weights change.
     """
     months = returns.index.to_period("M")
     first_days = np.flatnonzero(months[1:] != months[:-1]) + 1
@@ -54,4 +60,12 @@ def follow(returns: pd.DataFrame, window: int = WINDOW) -> tuple[pd.Series, pd.D
         chosen[returns.index[position]] = calmest_weights(looked_at)
     weights = pd.DataFrame(chosen).T
     held = weights.reindex(returns.index).ffill().dropna()
-    return (held * returns.loc[held.index]).sum(axis=1), weights
+    result = (held * returns.loc[held.index]).sum(axis=1)
+    traded = weights.diff().abs().sum(axis=1).iloc[1:]
+    result.loc[traded.index] -= traded * cost
+    return result, weights
+
+
+def traded_in_a_year(weights: pd.DataFrame) -> float:
+    """How much is bought and sold in a year, as a share of the whole basket."""
+    return float(weights.diff().abs().sum(axis=1).iloc[1:].mean() * 12)
