@@ -3,7 +3,14 @@ import pandas as pd
 import pytest
 
 from downside.backtest import backtest, chance_of_count
-from downside.var import MODELS, bell_curve, past_losses, recent_weighted
+from downside.var import (
+    LONG_WINDOW,
+    MODELS,
+    bell_curve,
+    past_losses,
+    recent_weighted,
+    scaled_past_losses,
+)
 
 
 def returns_from(values):
@@ -16,17 +23,19 @@ def calm():
     return returns_from(np.random.default_rng(3).normal(0.0004, 0.01, 5000))
 
 
-def test_the_three_measures_cover_the_same_days(calm):
+def test_the_first_three_measures_cover_the_same_days(calm):
     index = bell_curve(calm).index
     assert len(index) == 5000 - 250
-    for model in MODELS.values():
+    for model in (past_losses, recent_weighted):
         assert model(calm).index.equals(index)
+    # The scaled one looks two years back, and needs one day more for the first volatility.
+    assert scaled_past_losses(calm).index.equals(calm.index[LONG_WINDOW + 1 :])
 
 
 def test_measures_only_look_at_earlier_days(calm):
     changed = calm.copy()
     changed.iloc[-1] = -0.5  # a crash on the last day must not change that day's own measure
-    for model in (bell_curve, past_losses, recent_weighted):
+    for model in MODELS.values():
         assert model(changed).iloc[-1] == pytest.approx(model(calm).iloc[-1])
 
 
@@ -63,3 +72,14 @@ def test_breach_days_are_the_days_with_a_larger_loss():
     risk = pd.Series(0.03, index=days)
     result = backtest("Fixed", returns, risk)
     assert list(result.breach_days) == [days[1], days[3]]
+
+
+def test_the_scaled_measure_holds_where_the_bell_curve_fails():
+    """Made-up returns with fat tails, and with nervous and calm stretches after each other."""
+    rng = np.random.default_rng(8)
+    nerves = np.repeat(rng.choice([0.5, 1.0, 3.0], 40), 125)  # a new mood every half year
+    returns = returns_from(0.01 * nerves * rng.standard_t(3, len(nerves)))
+    bell = backtest("Bell curve", returns, bell_curve(returns))
+    scaled = backtest("Scaled", returns, scaled_past_losses(returns))
+    assert bell.verdict == "fails"
+    assert scaled.verdict == "holds"

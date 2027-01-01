@@ -7,12 +7,13 @@ def test_pipeline_writes_the_report_and_its_figures(raw_dir, tmp_path, capsys):
     code = cli.main(["run", "--data-dir", str(raw_dir.parent), "--report-dir", str(out)])
     assert code == 0
     text = (out / "report.md").read_text(encoding="utf-8")
-    assert "| In equal parts | Companies | Moves like |" in text
-    assert "| Movement | Share of all movement | One way | The other way |" in text
-    assert "| Which of two portfolios swings more next year |" in text
-    assert "| The worst day in a hundred, from three formulas |" in text
-    assert "| Weights chosen for calm |" in text
-    for figure in ("movements.png", "time.png", "forecast.png"):
+    assert "| Equal weights | Companies | Independent bets |" in text
+    assert "| Factor | Share of the variance | One side | The other side |" in text
+    assert "| Which of two portfolios is more volatile next year |" in text
+    assert "| Minimum-variance weights |" in text
+    assert "| Past losses, scaled by recent volatility |" in text
+    assert "| The world fund in kroner |" in text
+    for figure in ("factors.png", "time.png", "forecast.png", "tails.png"):
         assert (out / figure).stat().st_size > 0
     assert "Report written to" in capsys.readouterr().out
 

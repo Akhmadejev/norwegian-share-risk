@@ -1,4 +1,4 @@
-"""Write the report: what the companies are made of, and what the past could tell."""
+"""Write the report: how diversified the companies are, and what the past can forecast."""
 
 from __future__ import annotations
 
@@ -9,17 +9,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from downside import figures, forecast, spread
+from downside import figures, forecast, spread, tails
 from downside.backtest import Backtest, backtest
-from downside.fetch import COMPANIES, ESTABLISHED, GROWTH
-from downside.prices import daily_returns, long_view, recent
+from downside.fetch import COMPANIES, ESTABLISHED, FALLEN, GROWTH, MARKET, SINCE_2005
+from downside.history import deepest_fall
+from downside.prices import daily_returns, growth_of_one_krone, long_view, recent
 from downside.var import MODELS
 from downside.weights import WINDOW, follow, promised_swings
 
 # The model pays this share of everything it buys or sells, which is about what the fee and
 # the gap between the buying and the selling price come to for large Norwegian shares.
 TRADING_COST = 0.002
-ENDS = 4  # companies named at each end of a movement, enough to see what it is about
+ENDS = 4  # companies named at each end of a factor, enough to see what it is about
 MISSES_NAMED = 2  # the years that get their number in the figure, the two worst
 
 CRISES = {
@@ -39,7 +40,7 @@ def in_words(names: list[str]) -> str:
 
 
 def most_alike(returns: pd.DataFrame, size: int = forecast.SIZE) -> tuple[list[str], float]:
-    """The set of companies of one size that is worth the fewest independent shares."""
+    """The set of companies of one size that is worth the fewest independent bets."""
     together = returns.dropna().cov().to_numpy()
     each = np.sqrt(np.diag(together))
     best, fewest = (), np.inf
@@ -53,11 +54,11 @@ def most_alike(returns: pd.DataFrame, size: int = forecast.SIZE) -> tuple[list[s
 
 @dataclass
 class Model:
-    """The weights chosen for calm, against the same companies in equal parts."""
+    """The minimum-variance weights, against the same companies in equal weights."""
 
-    promised: float  # swings in a year that the model expected
+    promised: float  # the volatility over a year that the model expected
     gave: float
-    equal_parts: float
+    equal_weights: float
 
 
 def calm_model(returns: pd.DataFrame) -> Model:
@@ -66,23 +67,28 @@ def calm_model(returns: pd.DataFrame) -> Model:
     return Model(
         promised=promised_swings(returns, weights),
         gave=float(result.std() * yearly),
-        equal_parts=float(returns.loc[result.index].mean(axis=1).std() * yearly),
+        equal_weights=float(returns.loc[result.index].mean(axis=1).std() * yearly),
     )
 
 
 def worst_day_tests(returns: pd.Series) -> list[Backtest]:
-    """Test the three formulas for the worst day in a hundred on one series of daily returns."""
-    return [backtest(name, returns, formula(returns)) for name, formula in MODELS.items()]
+    """Test every value-at-risk measure on one series of daily returns."""
+    return [backtest(name, returns, measure(returns)) for name, measure in MODELS.items()]
 
 
-def with_year(tests: pd.DataFrame) -> pd.DataFrame:
-    """Add the year each forecast is about, which is the year most of its weeks are in."""
-    about = tests["made"] + pd.Timedelta(weeks=spread.WEEKS_IN_A_YEAR // 2)
-    return tests.assign(year=about.dt.year)
+def yearly_volatility(value: pd.Series) -> float:
+    """The volatility over a year of something that has a value every day."""
+    weekly = np.log(value.resample(spread.WEEK).last()).diff().dropna()
+    return float(weekly.std() * np.sqrt(spread.WEEKS_IN_A_YEAR))
 
 
-def _movement_rows(shares: np.ndarray, parts: pd.DataFrame, count: int) -> list[str]:
-    rows = ["| Movement | Share of all movement | One way | The other way |", "|---|---:|---|---|"]
+def equal_weights(prices: pd.DataFrame, tickers: list[str]) -> pd.Series:
+    """The value of one krone kept in equal weights of these companies, day by day."""
+    return growth_of_one_krone(daily_returns(prices[tickers]).mean(axis=1), prices.index[0])
+
+
+def _factor_rows(shares: np.ndarray, parts: pd.DataFrame, count: int) -> list[str]:
+    rows = ["| Factor | Share of the variance | One side | The other side |", "|---|---:|---|---|"]
     for number in range(1, count + 1):
         part = parts[number].sort_values()
         up = in_words([short(ticker) for ticker in part.index[::-1][:ENDS]])
@@ -93,14 +99,43 @@ def _movement_rows(shares: np.ndarray, parts: pd.DataFrame, count: int) -> list[
     return rows
 
 
+def _outside_norway(prices: pd.DataFrame) -> list[str]:
+    """Oslo Børs next to the world fund in kroner, on the days both traded."""
+    both = pd.concat({"oslo": prices[MARKET], "world": prices.attrs["world"]}, axis=1).dropna()
+    both = recent(both)
+    returns = daily_returns(both)
+    half = growth_of_one_krone(returns.mean(axis=1), both.index[0])
+    weekly = spread.weekly_returns(both)
+    rows = {
+        "Oslo Børs": both["oslo"],
+        "The world fund in kroner": both["world"],
+        "Half in each": half,
+    }
+    return [
+        "## Outside Norway",
+        "",
+        f"Oslo Børs next to a fund that follows the MSCI World index, from {both.index[0]:%B %Y}.",
+        "",
+        "| | Volatility a year | Deepest fall |",
+        "|---|---:|---:|",
+        *(
+            f"| {name} | {yearly_volatility(value):.0%} | {-deepest_fall(value).depth:.0%} |"
+            for name, value in rows.items()
+        ),
+        "",
+        f"Week by week the two had a correlation of {weekly['oslo'].corr(weekly['world']):.2f}.",
+    ]
+
+
 def write_report(prices: pd.DataFrame, out_dir: Path) -> Path:
-    """Work everything out, save the three figures and write report.md."""
+    """Work everything out, save the four figures and write report.md."""
     out_dir.mkdir(parents=True, exist_ok=True)
     ten_years = recent(prices)
     everything = long_view(prices)
     weeks = spread.weekly_returns(ten_years[list(COMPANIES)])
-    long_weeks = spread.weekly_returns(everything[list(ESTABLISHED)])
-    long_days = daily_returns(everything[list(ESTABLISHED)])
+    long_weeks = spread.weekly_returns(everything[list(SINCE_2005)])
+    long_days = daily_returns(everything[list(SINCE_2005)])
+    all_days = long_days.mean(axis=1)
 
     shares, parts = spread.movements(weeks)
     chance = spread.by_chance(weeks)
@@ -109,38 +144,48 @@ def write_report(prices: pd.DataFrame, out_dir: Path) -> Path:
     sizes = spread.by_size(weeks)
     alike, alike_worth = most_alike(weeks)
     worth = spread.through_time(long_weeks)
-    tests = with_year(forecast.test_forecasts(long_weeks))
+    tests = forecast.test_forecasts(long_weeks)
     misses = forecast.by_year(tests)
     worst = misses.sort_values(ascending=False).head(MISSES_NAMED)
-    worst_years = [int(tests.loc[tests["made"] == made, "year"].iloc[0]) for made in worst.index]
+    worst_years = [int(year) for year in worst.index]
     low, high = forecast.usual_range(tests)
     model = calm_model(long_days)
-    formulas = worst_day_tests(long_days.mean(axis=1))
-    often = [test.breaches / test.expected for test in formulas]
+    measures = worst_day_tests(all_days)
+    exponent = tails.tail_exponent(all_days)
+    direction, size = tails.memory(all_days)
+    _, size_later = tails.memory(all_days, tails.MONTH)
+    survivors = equal_weights(everything, list(ESTABLISHED))
+    with_fallen = equal_weights(everything, list(SINCE_2005))
 
-    figures.movements_figure(shares, chance, limit).savefig(out_dir / "movements.png", dpi=150)
+    figures.movements_figure(shares, chance, limit).savefig(out_dir / "factors.png", dpi=150)
     figures.time_figure(worth, CRISES).savefig(out_dir / "time.png", dpi=150)
     figures.forecast_figure(tests, worst_years).savefig(out_dir / "forecast.png", dpi=150)
+    figures.tails_figure(tails.rarity(all_days), exponent, tails.TAIL).savefig(
+        out_dir / "tails.png", dpi=150
+    )
 
     handful = sizes.loc[forecast.SIZE]
     first_day, last_day = ten_years.index[0], ten_years.index[-1]
+    since = f"{everything.index[0]:%Y}"
     lines = [
-        "# How many different things do I own?",
+        "# How diversified is a portfolio of Norwegian shares?",
         "",
-        f"Weekly changes in {len(COMPANIES)} companies on Oslo Børs from {first_day:%B %Y} to "
-        f"{last_day:%B %Y}, and in the {len(ESTABLISHED)} established ones back to "
-        f"{long_weeks.index[0]:%Y}.",
-        "A look at what has happened, not advice about what to buy.",
+        f"Weekly returns of {len(COMPANIES)} companies on Oslo Børs from {first_day:%B %Y} to "
+        f"{last_day:%B %Y}, and of the {len(SINCE_2005)} that were listed in {since} back to then.",
+        "This describes what has happened and is not investment advice.",
         "",
-        "## Fewer things than companies",
+        "## Fewer independent bets than companies",
         "",
-        "The number says how many shares that never move together the companies are worth.",
+        "The number of independent bets is how many uncorrelated shares with the same volatility "
+        "would diversify as well.",
         "",
-        "| In equal parts | Companies | Moves like |",
+        "| Equal weights | Companies | Independent bets |",
         "|---|---:|---:|",
         f"| All of them | {len(COMPANIES)} | {spread.independent(weeks):.1f} |",
         f"| The established | {len(ESTABLISHED)} | "
         f"{spread.independent(weeks[list(ESTABLISHED)]):.1f} |",
+        f"| The established and the {len(FALLEN)} that nearly went under | {len(SINCE_2005)} | "
+        f"{spread.independent(weeks[list(SINCE_2005)]):.1f} |",
         f"| Green and new technology | {len(GROWTH)} | "
         f"{spread.independent(weeks[list(GROWTH)]):.1f} |",
         f"| {forecast.SIZE} picked at random | {forecast.SIZE} | {handful['typical']:.1f} "
@@ -149,56 +194,88 @@ def write_report(prices: pd.DataFrame, out_dir: Path) -> Path:
         "",
         f"The {forecast.SIZE} most alike are {in_words([short(ticker) for ticker in alike])}.",
         f"Ten picked at random are worth about {sizes.loc[10, 'typical']:.1f} and twenty about "
-        f"{sizes.loc[20, 'typical']:.1f}, so the gain from each new company gets small quickly.",
+        f"{sizes.loc[20, 'typical']:.1f}.",
         "",
-        "## What they share",
+        f"The {len(FALLEN)} that nearly went under are "
+        f"{in_words([short(ticker) for ticker in FALLEN])}, which have all lost more than nine "
+        "tenths of their value.",
+        f"Since {since} one krone in equal weights of the established companies grew to "
+        f"{survivors.iloc[-1]:.0f}, and with the {len(FALLEN)} included it grew to "
+        f"{with_fallen.iloc[-1]:.0f}, where the index grew to "
+        f"{everything[MARKET].iloc[-1] / everything[MARKET].iloc[0]:.0f}.",
         "",
-        "![The movements the companies share](movements.png)",
+        "## The common factors",
         "",
-        f"{real} of the movements are stronger than anything the shuffled companies gave.",
-        f"The shuffled companies reach {chance.max():.1%} at the most, and random-matrix theory "
-        f"puts the limit for pure noise at {limit:.1%}.",
+        "![The share of the variance that each common factor holds](factors.png)",
         "",
-        *_movement_rows(shares, parts, real),
+        f"{real} factors are stronger than anything the shuffled companies gave.",
+        f"The shuffled companies reach {chance.max():.1%} at the most, and the Marchenko-Pastur "
+        f"law from random-matrix theory puts the upper limit for pure noise at {limit:.1%}.",
         "",
-        "## Through the years",
+        *_factor_rows(shares, parts, real),
         "",
-        "![The number of independent shares through the years](time.png)",
+        "## Diversification through the years",
         "",
-        f"The {len(ESTABLISHED)} established companies were usually worth {worth.median():.1f} "
-        f"independent shares, and {worth.min():.1f} at the lowest, in the two years up to "
-        f"{worth.idxmin():%B %Y}.",
+        "![The number of independent bets through the years](time.png)",
         "",
-        "## What the past could tell",
+        f"The {len(SINCE_2005)} companies listed since {since} were usually worth "
+        f"{worth.median():.1f} independent bets, and {worth.min():.1f} at the lowest, in the two "
+        f"years up to {worth.idxmin():%B %Y}.",
         "",
-        "![Forecast swings against what happened](forecast.png)",
+        "## What the past can forecast",
         "",
-        f"Once a year from {tests['year'].min()} to {tests['year'].max()}, {forecast.PORTFOLIOS} "
-        f"random portfolios of {forecast.SIZE} established companies got a forecast of their "
-        "swings in the year ahead, made from the two years before.",
+        "![Forecast volatility against realised volatility](forecast.png)",
         "",
-        "| Question | What the test said |",
+        f"For every year from {tests['year'].min()} to {tests['year'].max()}, "
+        f"{forecast.PORTFOLIOS} random portfolios of {forecast.SIZE} companies got a forecast of "
+        "their volatility, made from the two years before.",
+        "",
+        "| Question | Out of sample |",
         "|---|---|",
-        "| Which of two portfolios swings more next year | right in "
+        "| Which of two portfolios is more volatile next year | right in "
         f"{forecast.right_order(tests):.0%} of the pairs, where guessing gives 50% |",
-        "| How much a portfolio swings next year | off by "
-        f"{forecast.typical_miss(tests):.0%} on average, and nine in ten landed between "
+        "| The volatility next year | off by "
+        f"{forecast.typical_miss(tests):.0%} on average, and nine in ten ended between "
         f"{low:.1f} and {high:.1f} times the forecast |",
-        "| The years it missed most | "
+        "| The years with the largest miss | "
         + " and ".join(
             f"{year}, {times:.1f} times the forecast"
             for year, times in zip(worst_years, worst, strict=True)
         )
         + " |",
-        "| The worst day in a hundred, from three formulas | came "
-        f"{min(often):.1f} to {max(often):.1f} times as often as promised |",
-        f"| Weights chosen for calm | promised swings of {model.promised:.0%} a year and gave "
-        f"{model.gave:.0%}, where equal parts gave {model.equal_parts:.0%} |",
+        f"| Minimum-variance weights | expected a volatility of {model.promised:.0%} and gave "
+        f"{model.gave:.0%}, where equal weights gave {model.equal_weights:.0%} |",
         "",
-        "The worst day and the weights are tested day by day on the established companies in "
-        f"equal parts since {long_days.index[0]:%Y}.",
-        f"The weights are chosen again every month from the year before, and the model pays "
+        "The weights are chosen again every month from the year before, and the model pays "
         f"{TRADING_COST:.1%} of everything it buys or sells.",
+        "",
+        "## Why the textbook value at risk fails",
+        "",
+        "The value at risk is the loss that should be exceeded on one day in a hundred.",
+        f"It is tested day by day since {since} on the {len(SINCE_2005)} companies in equal "
+        "weights.",
+        "",
+        "![How rare large daily losses are](tails.png)",
+        "",
+        f"The large losses follow a power law with an exponent of {exponent:.1f}, so a loss twice "
+        f"as large is about {2**exponent:.0f} times as rare, where the bell curve makes it far "
+        "rarer than that.",
+        f"The size of a move is also remembered, with a correlation of {size:.2f} from one day "
+        f"to the next and {size_later:.2f} a month later, while the direction is not "
+        f"({direction:.2f}).",
+        "",
+        "| Measure | Days tested | Promised | Exceeded | |",
+        "|---|---:|---:|---:|---|",
+        *(
+            f"| {test.model} | {test.days:,} | {test.expected:.0f} | {test.breaches} | "
+            f"{test.verdict} |"
+            for test in measures
+        ),
+        "",
+        "Only the last one uses both the fat tail and the memory, and a measure fails when a "
+        "count that far from the promise would happen by chance less than one time in twenty.",
+        "",
+        *_outside_norway(prices),
     ]
     errors = prices.attrs.get("errors", 0)
     if errors:

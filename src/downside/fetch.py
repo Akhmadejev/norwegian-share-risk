@@ -55,8 +55,23 @@ GROWTH = {
     "ENSU.OL": "Ensurge Micropower (batteries)",
     "VOW.OL": "Vow (waste to energy)",
 }
-COMPANIES = {**ESTABLISHED, **GROWTH}
-TICKERS = [MARKET, *COMPANIES]
+# Five companies that were listed in 2005 and have lost more than nine tenths of their value
+# since. A company that leaves the exchange is taken out of the source, so the ones that went
+# bankrupt cannot be fetched, and these are the closest I get to them.
+FALLEN = {
+    "SOFF.OL": "Solstad Offshore (offshore vessels)",
+    "PRS.OL": "Prosafe (accommodation rigs)",
+    "HAVI.OL": "Havila Shipping (offshore vessels)",
+    "KOA.OL": "Kongsberg Automotive (car parts)",
+    "REACH.OL": "Reach Subsea (subsea services)",
+}
+SINCE_2005 = {**ESTABLISHED, **FALLEN}
+COMPANIES = {**SINCE_2005, **GROWTH}
+# A fund that follows the MSCI World index, which is the large companies of the rich
+# countries. It is priced in euros, so the euro in kroner is fetched with it.
+WORLD = "EUNL.DE"
+EURO = "EURNOK=X"
+TICKERS = [MARKET, *COMPANIES, WORLD, EURO]
 FIRST_DAY = date(2005, 1, 1)
 
 

@@ -1,4 +1,4 @@
-"""Three ways to say how much can be lost on a bad day.
+"""Four ways to say how much can be lost on a bad day.
 
 Each function answers the same question for every day in the series: looking
 only at the days before, what loss should be exceeded on just one day in a
@@ -15,6 +15,10 @@ import pandas as pd
 
 LEVEL = 0.99
 WINDOW = 250  # about one year of trading days
+# Two years for the measure that reads the worst days straight off the past. The worst one
+# per cent of a single year is two or three days, which is too few to place it.
+LONG_WINDOW = 2 * WINDOW
+DECAY = 0.94  # how much each day back counts less than the day after it, the usual choice
 
 
 def _bell_curve_factor(level: float) -> float:
@@ -37,7 +41,7 @@ def past_losses(returns: pd.Series, level: float = LEVEL, window: int = WINDOW) 
 
 
 def recent_weighted(
-    returns: pd.Series, level: float = LEVEL, window: int = WINDOW, decay: float = 0.94
+    returns: pd.Series, level: float = LEVEL, window: int = WINDOW, decay: float = DECAY
 ) -> pd.Series:
     """The bell curve again, but with the spread measured mostly on the last few weeks.
 
@@ -50,8 +54,34 @@ def recent_weighted(
     return (_bell_curve_factor(level) * np.sqrt(variance)).iloc[window:]
 
 
+def recent_volatility(returns: pd.Series, decay: float = DECAY) -> pd.Series:
+    """How much the value swings from day to day, measured mostly on the last few weeks.
+
+    Each day only knows the days before it.
+    """
+    return np.sqrt((returns**2).ewm(alpha=1 - decay, adjust=False).mean().shift(1))
+
+
+def scaled_past_losses(
+    returns: pd.Series, level: float = LEVEL, window: int = LONG_WINDOW, decay: float = DECAY
+) -> pd.Series:
+    """Past losses, each measured against how nervous the market was that day.
+
+    The two measures above each get one thing right. Past losses keeps the
+    real shape of the losses, with its fat tail, but treats a calm month and
+    a nervous one alike. The bell curve with recent volatility follows the nerves, but puts a
+    bell curve on top. This one does both: every past day is divided by the
+    volatility at the time, the loss that 1 % of those days exceeded is read
+    off, and it is multiplied by the volatility now.
+    """
+    volatility = recent_volatility(returns, decay)
+    scaled = (returns / volatility).shift(1).rolling(window).quantile(1 - level)
+    return (-scaled * volatility).iloc[window:].dropna()
+
+
 MODELS = {
     "Bell curve": bell_curve,
     "Past losses": past_losses,
-    "Recent days weighted": recent_weighted,
+    "Bell curve with recent volatility": recent_weighted,
+    "Past losses, scaled by recent volatility": scaled_past_losses,
 }

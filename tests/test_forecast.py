@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from downside import forecast
-from downside.spread import WEEKS_IN_A_YEAR, WINDOW_WEEKS
+from downside.spread import WEEKS_IN_A_YEAR
 
 
 @pytest.fixture
@@ -21,18 +21,21 @@ def test_yearly_swings_of_one_company():
     assert swings == pytest.approx(0.03 * np.sqrt(WEEKS_IN_A_YEAR))
 
 
-def test_a_forecast_is_made_once_a_year_and_never_sees_the_year_it_is_about(weeks):
+def test_every_full_year_gets_a_forecast_that_never_sees_the_year_it_is_about(weeks):
     tests = forecast.test_forecasts(weeks, size=3, portfolios=10)
-    # Five years, and the first two are needed for the first forecast.
-    assert list(tests["made"].unique()) == [
-        weeks.index[WINDOW_WEEKS + year * WEEKS_IN_A_YEAR] for year in range(3)
-    ]
+    # Five years from 2015, and the first two are needed for the first forecast.
+    assert list(tests["year"].unique()) == [2017, 2018, 2019]
     wild = weeks.copy()
-    wild.iloc[-WEEKS_IN_A_YEAR:] *= 10  # the last year turns out ten times as wild
+    wild.loc["2019"] *= 10  # the last year turns out ten times as wild
     after = forecast.test_forecasts(wild, size=3, portfolios=10)
-    last = tests["made"] == tests["made"].max()
+    last = tests["year"] == 2019
     assert np.allclose(after["forecast"], tests["forecast"])
     assert np.allclose(after.loc[last, "happened"], 10 * tests.loc[last, "happened"])
+
+
+def test_a_year_that_is_only_begun_is_left_out(weeks):
+    tests = forecast.test_forecasts(weeks.loc[:"2019-06"], size=3, portfolios=10)
+    assert list(tests["year"].unique()) == [2017, 2018]
 
 
 def test_the_order_is_right_when_the_companies_keep_their_swings(weeks):
@@ -40,10 +43,9 @@ def test_the_order_is_right_when_the_companies_keep_their_swings(weeks):
 
 
 def test_the_summaries_of_a_test():
-    made = pd.Timestamp("2020-01-03")
     tests = pd.DataFrame(
         {
-            "made": [made, made, made],
+            "year": [2020, 2020, 2020],
             "forecast": [0.10, 0.20, 0.30],
             "happened": [0.20, 0.30, 0.10],
         }
@@ -51,6 +53,6 @@ def test_the_summaries_of_a_test():
     # Of the three pairs only the first two portfolios are in the right order.
     assert forecast.right_order(tests) == pytest.approx(1 / 3)
     assert forecast.typical_miss(tests) == pytest.approx((1.0 + 0.5 + 2 / 3) / 3)
-    assert forecast.by_year(tests).loc[made] == pytest.approx(1.0)
+    assert forecast.by_year(tests).loc[2020] == pytest.approx(1.0)
     low, high = forecast.usual_range(tests)
     assert 1 / 3 <= low < high <= 2.0

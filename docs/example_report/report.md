@@ -1,57 +1,90 @@
-# How many different things do I own?
+# How diversified is a portfolio of Norwegian shares?
 
-Weekly changes in 30 companies on Oslo Børs from December 2016 to December 2026, and in the 20 established ones back to 2005.
-A look at what has happened, not advice about what to buy.
+Weekly returns of 35 companies on Oslo Børs from December 2016 to December 2026, and of the 25 that were listed in 2005 back to then.
+This describes what has happened and is not investment advice.
 
-## Fewer things than companies
+## Fewer independent bets than companies
 
-The number says how many shares that never move together the companies are worth.
+The number of independent bets is how many uncorrelated shares with the same volatility would diversify as well.
 
-| In equal parts | Companies | Moves like |
+| Equal weights | Companies | Independent bets |
 |---|---:|---:|
-| All of them | 30 | 4.7 |
+| All of them | 35 | 6.0 |
 | The established | 20 | 3.4 |
+| The established and the 5 that nearly went under | 25 | 5.2 |
 | Green and new technology | 10 | 3.7 |
-| 5 picked at random | 5 | 2.6 (2.2 to 3.1) |
+| 5 picked at random | 5 | 2.7 (2.2 to 3.2) |
 | The 5 most alike | 5 | 1.5 |
 
 The 5 most alike are Equinor, Subsea 7, TGS, Aker and DNO.
-Ten picked at random are worth about 3.5 and twenty about 4.3, so the gain from each new company gets small quickly.
+Ten picked at random are worth about 3.9 and twenty about 5.2.
 
-## What they share
+The 5 that nearly went under are Solstad Offshore, Prosafe, Havila Shipping, Kongsberg Automotive and Reach Subsea, which have all lost more than nine tenths of their value.
+Since 2005 one krone in equal weights of the established companies grew to 25, and with the 5 included it grew to 14, where the index grew to 9.
 
-![The movements the companies share](movements.png)
+## The common factors
 
-3 of the movements are stronger than anything the shuffled companies gave.
-The shuffled companies reach 5.3% at the most, and random-matrix theory puts the limit for pure noise at 5.1%.
+![The share of the variance that each common factor holds](factors.png)
 
-| Movement | Share of all movement | One way | The other way |
+3 factors are stronger than anything the shuffled companies gave.
+The shuffled companies reach 4.8% at the most, and the Marchenko-Pastur law from random-matrix theory puts the upper limit for pure noise at 4.5%.
+
+| Factor | Share of the variance | One side | The other side |
 |---|---:|---|---|
-| 1 | 26% | every company, most of all SpareBank 1 Sør-Norge, SpareBank 1 SMN, DNB and Aker |  |
-| 2 | 7% | Orkla, Tomra, Mowi and Lerøy Seafood | Equinor, DNO, TGS and Subsea 7 |
-| 3 | 6% | Hexagon Composites, Nel, Nordic Semiconductor and Scatec | Mowi, Lerøy Seafood, Telenor and SpareBank 1 SMN |
+| 1 | 23% | every company, most of all SpareBank 1 Sør-Norge, SpareBank 1 SMN, DNB and Aker |  |
+| 2 | 6% | Orkla, Tomra, Mowi and Scatec | Equinor, DNO, TGS and Subsea 7 |
+| 3 | 5% | Hexagon Composites, Nel, Scatec and Nordic Semiconductor | Mowi, Lerøy Seafood, SpareBank 1 SMN and Telenor |
 
-## Through the years
+## Diversification through the years
 
-![The number of independent shares through the years](time.png)
+![The number of independent bets through the years](time.png)
 
-The 20 established companies were usually worth 3.3 independent shares, and 2.0 at the lowest, in the two years up to August 2010.
+The 25 companies listed since 2005 were usually worth 4.3 independent bets, and 2.2 at the lowest, in the two years up to January 2009.
 
-## What the past could tell
+## What the past can forecast
 
-![Forecast swings against what happened](forecast.png)
+![Forecast volatility against realised volatility](forecast.png)
 
-Once a year from 2007 to 2026, 100 random portfolios of 5 established companies got a forecast of their swings in the year ahead, made from the two years before.
+For every year from 2008 to 2026, 100 random portfolios of 5 companies got a forecast of their volatility, made from the two years before.
 
-| Question | What the test said |
+| Question | Out of sample |
 |---|---|
-| Which of two portfolios swings more next year | right in 76% of the pairs, where guessing gives 50% |
-| How much a portfolio swings next year | off by 32% on average, and nine in ten landed between 0.5 and 2.3 times the forecast |
-| The years it missed most | 2020, 2.2 times the forecast and 2008, 2.2 times the forecast |
-| The worst day in a hundred, from three formulas | came 1.5 to 2.3 times as often as promised |
-| Weights chosen for calm | promised swings of 13% a year and gave 15%, where equal parts gave 21% |
+| Which of two portfolios is more volatile next year | right in 75% of the pairs, where guessing gives 50% |
+| The volatility next year | off by 39% on average, and nine in ten ended between 0.5 and 2.4 times the forecast |
+| The years with the largest miss | 2020, 2.6 times the forecast and 2008, 2.3 times the forecast |
+| Minimum-variance weights | expected a volatility of 13% and gave 15%, where equal weights gave 22% |
 
-The worst day and the weights are tested day by day on the established companies in equal parts since 2005.
 The weights are chosen again every month from the year before, and the model pays 0.2% of everything it buys or sells.
+
+## Why the textbook value at risk fails
+
+The value at risk is the loss that should be exceeded on one day in a hundred.
+It is tested day by day since 2005 on the 25 companies in equal weights.
+
+![How rare large daily losses are](tails.png)
+
+The large losses follow a power law with an exponent of 3.7, so a loss twice as large is about 13 times as rare, where the bell curve makes it far rarer than that.
+The size of a move is also remembered, with a correlation of 0.24 from one day to the next and 0.16 a month later, while the direction is not (0.02).
+
+| Measure | Days tested | Promised | Exceeded | |
+|---|---:|---:|---:|---|
+| Bell curve | 5,145 | 51 | 113 | fails |
+| Past losses | 5,145 | 51 | 77 | fails |
+| Bell curve with recent volatility | 5,145 | 51 | 107 | fails |
+| Past losses, scaled by recent volatility | 4,894 | 49 | 58 | holds |
+
+Only the last one uses both the fat tail and the memory, and a measure fails when a count that far from the promise would happen by chance less than one time in twenty.
+
+## Outside Norway
+
+Oslo Børs next to a fund that follows the MSCI World index, from December 2016.
+
+| | Volatility a year | Deepest fall |
+|---|---:|---:|
+| Oslo Børs | 16% | 34% |
+| The world fund in kroner | 14% | 24% |
+| Half in each | 12% | 27% |
+
+Week by week the two had a correlation of 0.41.
 
 4 prices in the source were plainly wrong and are left out.

@@ -2,7 +2,7 @@
 
 The prices are looked at in two ways. The last ten years have every company
 in them. The long view goes back to 2005 and has the market and the
-established companies, since most of the others were not listed then.
+companies that were listed then.
 """
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from downside.fetch import ESTABLISHED, MARKET, TICKERS
+from downside.fetch import COMPANIES, EURO, MARKET, SINCE_2005, WORLD
 
-RECENT_YEARS = 10  # as far back as all thirty companies were listed
+RECENT_YEARS = 10  # as far back as all the companies were listed
 
 
 def read_prices(path: Path) -> pd.Series:
@@ -28,7 +28,8 @@ def read_prices(path: Path) -> pd.Series:
     days = moments.tz_convert(result["meta"]["exchangeTimezoneName"]).normalize().tz_localize(None)
     prices = pd.Series(result["indicators"]["adjclose"][0]["adjclose"], index=days, dtype="float64")
     prices.index.name = "date"
-    return prices.dropna()
+    prices = prices.dropna()
+    return prices[prices > 0]
 
 
 def without_errors(prices: pd.Series) -> pd.Series:
@@ -47,15 +48,29 @@ def without_errors(prices: pd.Series) -> pd.Series:
     return prices[~(too_high | too_low)]
 
 
+def world_in_kroner(raw_dir: Path) -> pd.Series:
+    """The price of the world fund in kroner, on the days it traded.
+
+    The fund is priced in euros, so each day is multiplied by what a euro
+    cost in kroner that day, or the last day before it.
+    """
+    fund = read_prices(raw_dir / f"{WORLD}.json")
+    euro = read_prices(raw_dir / f"{EURO}.json")
+    return (fund * euro.reindex(fund.index, method="ffill")).dropna()
+
+
 def load_prices(raw_dir: Path) -> pd.DataFrame:
     """Prices of the index and every company, with empty cells where one did not trade.
 
-    How many prices were left out as errors is kept in prices.attrs["errors"].
+    How many prices were left out as errors is kept in prices.attrs["errors"],
+    and the world fund in kroner in prices.attrs["world"].
     """
-    read = {ticker: read_prices(raw_dir / f"{ticker}.json") for ticker in TICKERS}
+    tickers = [MARKET, *COMPANIES]
+    read = {ticker: read_prices(raw_dir / f"{ticker}.json") for ticker in tickers}
     kept = {ticker: without_errors(series) for ticker, series in read.items()}
     prices = pd.concat(kept, axis=1)
-    prices.attrs["errors"] = sum(len(read[ticker]) - len(kept[ticker]) for ticker in TICKERS)
+    prices.attrs["errors"] = sum(len(read[ticker]) - len(kept[ticker]) for ticker in tickers)
+    prices.attrs["world"] = world_in_kroner(raw_dir)
     return prices
 
 
@@ -66,8 +81,8 @@ def recent(prices: pd.DataFrame, years: int = RECENT_YEARS) -> pd.DataFrame:
 
 
 def long_view(prices: pd.DataFrame) -> pd.DataFrame:
-    """The market and the established companies, for all the days all of them traded."""
-    return prices[[MARKET, *ESTABLISHED]].dropna()
+    """The market and the companies listed since 2005, for the days all of them traded."""
+    return prices[[MARKET, *SINCE_2005]].dropna()
 
 
 def daily_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:

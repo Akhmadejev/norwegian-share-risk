@@ -39,7 +39,7 @@ def _title(ax: Axes, title: str, subtitle: str) -> None:
 
 
 def movements_figure(shares: np.ndarray, chance: np.ndarray, limit: float) -> Figure:
-    """How much of all the movement each shared movement holds, next to what chance gives.
+    """The share of the variance that each common factor holds, next to what chance gives.
 
     chance has the shuffled companies, and limit is the most that pure noise gives in theory.
     """
@@ -67,7 +67,7 @@ def movements_figure(shares: np.ndarray, chance: np.ndarray, limit: float) -> Fi
     ax.text(
         len(shares) + 0.6,
         limit * 100,
-        "the most that pure noise gives in theory",
+        "upper limit for pure noise (Marchenko-Pastur)",
         ha="right",
         va="bottom",
         color=MUTED,
@@ -75,20 +75,20 @@ def movements_figure(shares: np.ndarray, chance: np.ndarray, limit: float) -> Fi
     )
     ax.set_xlim(0.3, len(shares) + 0.7)
     ax.set_ylim(0, shares.max() * 112)  # room for the number above the tallest bar
-    ax.set_xlabel("The movements the companies share, from the strongest", color=MUTED, fontsize=9)
+    ax.set_xlabel("Common factors, from the strongest", color=MUTED, fontsize=9)
     ax.yaxis.set_major_formatter(per_cent)
     ax.legend(frameon=False, fontsize=9, loc="upper right", labelcolor=MUTED)
     _tidy(ax)
     _title(
         ax,
-        "A few shared movements hold most of what happens",
-        "The share of all the ups and downs that each movement holds.",
+        "A few common factors hold most of the variance",
+        "The share of the variance in the weekly returns that each factor holds.",
     )
     return fig
 
 
 def time_figure(worth: pd.Series, crises: dict[str, tuple[pd.Timestamp, pd.Timestamp]]) -> Figure:
-    """The number of independent shares through the years, with the crises marked."""
+    """The number of independent bets through the years, with the crises marked."""
     fig = Figure(figsize=(8.6, 3.8), layout="constrained")
     ax = fig.subplots()
     for name, (first, last) in crises.items():
@@ -107,18 +107,18 @@ def time_figure(worth: pd.Series, crises: dict[str, tuple[pd.Timestamp, pd.Times
         )
     ax.plot(worth.index, worth, color=ORDER(0.3), linewidth=1.8)
     ax.set_ylim(1, np.ceil(worth.max()) + 0.5)
-    ax.set_ylabel("Independent shares", color=MUTED, fontsize=9)
+    ax.set_ylabel("Independent bets", color=MUTED, fontsize=9)
     _tidy(ax)
     _title(
         ax,
-        "The spread shrinks when it is needed",
-        "What the same companies in equal parts were worth, over the two years up to each week.",
+        "Diversification falls in a crisis",
+        "Equal weights of the companies listed since 2005, over the two years up to each week.",
     )
     return fig
 
 
 def forecast_figure(tests: pd.DataFrame, named: list[int]) -> Figure:
-    """The forecast swings of every test portfolio against what happened, coloured by year.
+    """The forecast volatility of every test portfolio against the realised, coloured by year.
 
     named has the years that get their number written by their dots.
     """
@@ -164,8 +164,8 @@ def forecast_figure(tests: pd.DataFrame, named: list[int]) -> Figure:
     ax.set_xlim(0, top)
     ax.set_ylim(0, top)
     ax.set_aspect("equal")
-    ax.set_xlabel("Forecast swings in the year ahead", color=MUTED, fontsize=9)
-    ax.set_ylabel("What happened", color=MUTED, fontsize=9)
+    ax.set_xlabel("Forecast volatility for the year ahead", color=MUTED, fontsize=9)
+    ax.set_ylabel("Realised volatility", color=MUTED, fontsize=9)
     ax.xaxis.set_major_formatter(per_cent)
     ax.yaxis.set_major_formatter(per_cent)
     bar = fig.colorbar(ScalarMappable(scale, ORDER), ax=ax, shrink=0.6, aspect=28, pad=0.02)
@@ -177,7 +177,67 @@ def forecast_figure(tests: pd.DataFrame, named: list[int]) -> Figure:
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     _title(
         ax,
-        "The past gets the order right, not the level",
-        "Each dot is five companies in one year.",
+        "The past gets the ranking right, not the level",
+        "Each dot is a portfolio of five companies in one year.",
+    )
+    return fig
+
+
+def tails_figure(rarity: pd.DataFrame, exponent: float, tail: float) -> Figure:
+    """How rare large daily losses are, next to the bell curve and a power law.
+
+    rarity has every loss with the share of days that were at least as bad,
+    exponent is the power law of the tail, and tail is the share of the days
+    that the power law was fitted to.
+    """
+    fig = Figure(figsize=(7.2, 4.6), layout="constrained")
+    ax = fig.subplots()
+    ax.plot(
+        rarity["size"],
+        rarity["bell_curve"],
+        color=MUTED,
+        linewidth=1.2,
+        linestyle=(0, (4, 3)),
+        label="Bell curve",
+    )
+    fitted = rarity[rarity["share"] <= tail]
+    start = fitted.iloc[-1]
+    ax.plot(
+        fitted["size"],
+        start["share"] * (fitted["size"] / start["size"]) ** -exponent,
+        color=INK,
+        linewidth=1.2,
+        label=f"Power law, exponent {exponent:.1f}",
+    )
+    ax.scatter(
+        rarity["size"],
+        rarity["share"],
+        s=9,
+        color=ORDER(0.3),
+        linewidths=0,
+        label="Daily losses",
+        zorder=3,
+    )
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(0.5, rarity["size"].max() * 1.3)
+    ax.set_ylim(rarity["share"].min() / 2, 1)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+    ax.xaxis.set_minor_formatter(
+        FuncFormatter(lambda value, _: f"{value:g}" if value in (2, 5) else "")
+    )
+    ax.yaxis.set_major_formatter(
+        FuncFormatter(
+            lambda value, _: f"{value:.2g}".rstrip("0") if value >= 0.001 else f"{value:g}"
+        )
+    )
+    ax.set_xlabel("Daily loss, in standard deviations", color=MUTED, fontsize=9)
+    ax.set_ylabel("Share of days with a loss at least this large", color=MUTED, fontsize=9)
+    ax.legend(frameon=False, fontsize=9, loc="lower left", labelcolor=INK)
+    _tidy(ax)
+    _title(
+        ax,
+        "Large losses are far more common than the bell curve says",
+        "Both axes are logarithmic, so a power law is a straight line.",
     )
     return fig

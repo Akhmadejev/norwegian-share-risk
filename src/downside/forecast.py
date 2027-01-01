@@ -1,9 +1,8 @@
 """What the past could have told me about the year ahead.
 
-Once a year, on all the years the prices go back, a set of random portfolios
-gets a forecast of how much each will swing in the year to come, made from
-the two years before. Then the year is played out, and the forecast is held
-up against what happened.
+For every calendar year the prices cover, a set of random portfolios gets a
+forecast of its volatility in that year, made from the two years before.
+Then the forecast is held up against what the year turned out to be.
 """
 
 from __future__ import annotations
@@ -15,6 +14,9 @@ from downside.spread import NINE_IN_TEN, WEEKS_IN_A_YEAR, WINDOW_WEEKS
 
 SIZE = 5  # companies in each portfolio, a handful, which is what a small saver often owns
 PORTFOLIOS = 100  # each year, enough to see which way the forecasts lean
+# A year is tested when it has nearly all its weeks, which leaves out the year the prices
+# start in and a last year that is only begun.
+WEEKS_NEEDED = 50
 
 
 def yearly_swings(together: np.ndarray, weights: np.ndarray) -> float:
@@ -29,30 +31,34 @@ def yearly_swings(together: np.ndarray, weights: np.ndarray) -> float:
 def test_forecasts(
     returns: pd.DataFrame, size: int = SIZE, portfolios: int = PORTFOLIOS, seed: int = 1
 ) -> pd.DataFrame:
-    """Forecast the swings of random portfolios once a year, and see what they became.
+    """Forecast the volatility of random portfolios for every calendar year, and see what it became.
 
-    One row for every portfolio, with the day the forecast was made, what it
-    said and what happened in the year after. A forecast never sees the year
-    it is about.
+    One row for every portfolio, with the year, the forecast made from the
+    two years before it and the volatility the year turned out to have. A
+    forecast never sees the year it is about.
     """
     rng = np.random.default_rng(seed)
     complete = returns.dropna()
     weeks = complete.to_numpy()
     rows = []
-    for made in range(WINDOW_WEEKS, len(weeks) - WEEKS_IN_A_YEAR + 1, WEEKS_IN_A_YEAR):
-        before = np.cov(weeks[made - WINDOW_WEEKS : made].T)
-        after = np.cov(weeks[made : made + WEEKS_IN_A_YEAR].T)
+    for year in sorted(set(complete.index.year)):
+        inside = np.flatnonzero(complete.index.year == year)
+        first = inside[0]
+        if first < WINDOW_WEEKS or len(inside) < WEEKS_NEEDED:
+            continue
+        before = np.cov(weeks[first - WINDOW_WEEKS : first].T)
+        after = np.cov(weeks[inside].T)
         for _ in range(portfolios):
             weights = np.zeros(weeks.shape[1])
             weights[rng.choice(weeks.shape[1], size, replace=False)] = 1 / size
             rows.append(
                 {
-                    "made": complete.index[made],
+                    "year": year,
                     "forecast": yearly_swings(before, weights),
                     "happened": yearly_swings(after, weights),
                 }
             )
-    return pd.DataFrame(rows, columns=["made", "forecast", "happened"])
+    return pd.DataFrame(rows, columns=["year", "forecast", "happened"])
 
 
 def right_order(tests: pd.DataFrame) -> float:
@@ -62,7 +68,7 @@ def right_order(tests: pd.DataFrame) -> float:
     right by guessing.
     """
     right = pairs = 0
-    for _, year in tests.groupby("made"):
+    for _, year in tests.groupby("year"):
         said, did = year["forecast"].to_numpy(), year["happened"].to_numpy()
         forecast = np.sign(np.subtract.outer(said, said))
         happened = np.sign(np.subtract.outer(did, did))
@@ -79,7 +85,7 @@ def typical_miss(tests: pd.DataFrame) -> float:
 
 def by_year(tests: pd.DataFrame) -> pd.Series:
     """What happened as a multiple of the forecast, for the average portfolio of each year."""
-    years = tests.groupby("made")[["forecast", "happened"]].mean()
+    years = tests.groupby("year")[["forecast", "happened"]].mean()
     return (years["happened"] / years["forecast"]).rename("times the forecast")
 
 
