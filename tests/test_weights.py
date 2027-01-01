@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from downside.weights import calmest_weights, follow, traded_in_a_year
+from downside.weights import calmest_weights, follow, promised_swings, traded_in_a_year
 
 
 def made_up_returns(days: int, swings: list[float], seed: int = 5) -> pd.DataFrame:
@@ -73,3 +73,12 @@ def test_traded_in_a_year_is_twelve_average_months():
     weights = pd.DataFrame({"A": [0.5, 0.6, 0.4], "B": [0.5, 0.4, 0.6]}, index=months)
     # 0.2 is moved in the second month and 0.4 in the third.
     assert traded_in_a_year(weights) == pytest.approx(12 * 0.3)
+
+
+def test_the_promise_is_close_to_what_calm_made_up_companies_give():
+    rng = np.random.default_rng(6)
+    days = pd.bdate_range("2020-01-01", periods=900)
+    returns = pd.DataFrame(rng.normal(0, 0.01, (900, 4)), index=days, columns=list("abcd"))
+    result, weights = follow(returns)
+    given = result.std() * np.sqrt(250)
+    assert promised_swings(returns, weights) == pytest.approx(given, rel=0.15)

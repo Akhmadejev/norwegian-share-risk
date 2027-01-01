@@ -30,13 +30,14 @@ def write_chart(path: Path, days: pd.DatetimeIndex, prices: list[float | None]) 
 
 @pytest.fixture
 def raw_dir(tmp_path: Path) -> Path:
-    """Three years of made-up prices for the index and every company.
+    """Six years of made-up prices for the index and every company.
 
-    The companies swing three times as much as the index.
+    The companies swing three times as much as the index, and none of them
+    move together. Six years is enough for three yearly forecasts.
     """
     folder = tmp_path / "data" / "raw"
     folder.mkdir(parents=True)
-    days = pd.bdate_range("2021-01-04", periods=750)
+    days = pd.bdate_range("2021-01-04", periods=1500)
     rng = np.random.default_rng(7)
     for ticker in [MARKET, *COMPANIES]:
         spread = 0.01 if ticker == MARKET else 0.03

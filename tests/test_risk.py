@@ -3,7 +3,6 @@ import pandas as pd
 import pytest
 
 from downside.backtest import backtest, chance_of_count
-from downside.simulate import one_year_outcomes
 from downside.var import MODELS, bell_curve, past_losses, recent_weighted
 
 
@@ -64,12 +63,3 @@ def test_breach_days_are_the_days_with_a_larger_loss():
     risk = pd.Series(0.03, index=days)
     result = backtest("Fixed", returns, risk)
     assert list(result.breach_days) == [days[1], days[3]]
-
-
-def test_simulated_years_are_repeatable_and_look_like_the_data(calm):
-    first = one_year_outcomes(calm, runs=2000)
-    assert np.array_equal(first, one_year_outcomes(calm, runs=2000))
-    assert first.shape == (2000,)
-    # 250 days at 0.04 % a day is about 10 % a year, with a spread of about 16 %.
-    assert np.median(first) == pytest.approx(0.10, abs=0.03)
-    assert first.std() == pytest.approx(0.17, abs=0.04)

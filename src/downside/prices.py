@@ -1,9 +1,4 @@
-"""Read the downloaded files and build the things that are compared.
-
-Two baskets and the market. A basket holds its companies in equal parts and is
-put back to equal parts every day. The market is the OBX index, the 25 most
-traded shares on Oslo Børs. All of them start at 1, so they can be read as the
-value of one krone put in on day one.
+"""Read the downloaded files into one table of prices.
 
 The prices are looked at in two ways. The last ten years have every company
 in them. The long view goes back to 2005 and has the market and the
@@ -17,13 +12,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from downside.fetch import ESTABLISHED, GROWTH, MARKET, TICKERS
+from downside.fetch import ESTABLISHED, MARKET, TICKERS
 
-ESTABLISHED_BASKET = "Established companies"
-GROWTH_BASKET = "Green and new technology"
-OSLO = "Oslo Børs"
-BASKETS = {ESTABLISHED_BASKET: ESTABLISHED, GROWTH_BASKET: GROWTH}
-RECENT_YEARS = 10
+RECENT_YEARS = 10  # as far back as all thirty companies were listed
 
 
 def read_prices(path: Path) -> pd.Series:
@@ -88,16 +79,3 @@ def growth_of_one_krone(returns: pd.Series, start: pd.Timestamp) -> pd.Series:
     value = (1 + returns).cumprod()
     value.loc[start] = 1.0
     return value.sort_index()
-
-
-def values(prices: pd.DataFrame) -> pd.DataFrame:
-    """The value of one krone in the market and in each basket that has all its companies."""
-    returns = daily_returns(prices)
-    start = prices.index[0]
-    columns = {
-        name: growth_of_one_krone(returns[list(companies)].mean(axis=1), start)
-        for name, companies in BASKETS.items()
-        if set(companies) <= set(prices.columns)
-    }
-    columns[OSLO] = growth_of_one_krone(returns[MARKET], start)
-    return pd.DataFrame(columns)

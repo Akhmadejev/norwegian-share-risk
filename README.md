@@ -1,103 +1,91 @@
-# How do I lower the risk?
+# How many different things do I own?
 
 I would like to put some of my savings into Norwegian companies.
 Part of me wants the solid names everyone knows, like Equinor and DNB, and part of me wants the companies that are building what comes next, like hydrogen, solar power, recycling and chips.
-I am not trying to pick the winners, I want to own a bit of both and keep the risk as low as I can.
+If I buy six of them it feels like I have spread the risk, but shares that go up and down together are not really different things.
 
-So I took daily prices from Oslo Børs back to 2005 and looked at what would actually have lowered it.
+So I took the prices of thirty companies on Oslo Børs back to 2005 and asked how many different things they are, and what the past can tell me about the year ahead.
 This is a side project I made for fun, and it is a look at what has happened, not advice about what to buy.
 
-## Three ways to invest
+## Thirty companies, under five things
 
-I compare what would have happened to 100,000 kr put in at the end of 2016:
+Shares that never move together even each other out, and the number I use says how many such shares a set of companies is worth.
+Two that always move together are worth one, and thirty that never do are worth thirty.
 
-- **Established companies**, which is twenty large companies that have been on Oslo Børs since before 2005, like Equinor, DNB, Telenor and Orkla, in equal parts.
-- **Green and new technology**, which is ten companies like Nel, Scatec, Tomra and Nordic Semiconductor in equal parts, with the ones that went badly included.
-- **Oslo Børs**, which is the 25 most traded shares and close to what you get from an index fund.
-
-![What 100,000 kr became](docs/example_report/value.png)
-
-| | Established companies | Green and new technology | Oslo Børs |
-|---|---:|---:|---:|
-| Value after ten years | 385,928 kr | 301,630 kr | 339,445 kr |
-| Deepest fall | 43 % | 65 % | 34 % |
-| Longest wait for a new top | 1.3 years | 5.9 years | 2.3 years |
-
-The green basket was far ahead in 2021 and still ended last, and it has now been below its top for almost six years.
-
-In the five weeks of the pandemic crash all three fell between 30 and 41 %.
-The difference came after, when the green basket more than tripled in the rebound and then lost 45 % from 2022 while the other two kept rising.
-
-## What lowered the risk
-
-### Owning several companies
-
-![The deepest fall by number of companies](docs/example_report/companies.png)
-
-One company on its own fell 64 % at the deepest on average, five together fell 51 % and ten fell 44 %.
-After about ten there was little more to gain.
-
-### Keeping the growth companies to a part of it
-
-![The deepest fall and the longest wait by share in growth companies](docs/example_report/mix.png)
-
-The deepest fall stayed at about 42 % all the way up to 60 % in growth companies, since that fall is the pandemic and it hit everything.
-What changed was the wait for a new top, which was about one year with a fifth in growth companies and more than four years with half.
-
-### Picking the calm companies
-
-There is a textbook model for this, which finds the weights that would have given the smallest swings over the last year.
-I let it choose again every month among all thirty companies, only ever from the days before.
-
-| | Swings in a year | Deepest fall |
+| In equal parts | Companies | Moves like |
 |---|---:|---:|
-| The model | 13 % | 27 % |
-| Equal parts | 19 % | 42 % |
+| All thirty | 30 | 4.7 |
+| The twenty established ones | 20 | 3.4 |
+| Five picked at random | 5 | 2.6 |
+| The five most alike | 5 | 1.5 |
 
-It mostly held Orkla, Telenor and AF Gruppen, so what the model really does is find the dull companies.
-It also held up through 2008, where it fell 51 % against 63 % for equal parts of the twenty established companies.
-The price is that it trades a lot, about twice the value of the whole basket every year, so I charge it 0.2 % of everything it buys or sells.
-That takes away about half of what it earned over equal parts, and leaves the falls where they were.
+The five most alike are Equinor, Subsea 7, TGS, Aker and DNO, so five companies around oil are barely more than one.
+Ten at random are worth about 3.5 and twenty about 4.3, so each new company adds less than the one before.
 
-### Saving every month made the gap bigger
+## What they share
 
-I would not put everything in on one day, I would save a bit every month.
-With 1,000 kr a month, 121,000 kr paid in became 300,000 kr in the established companies, 259,000 kr in the market and 159,000 kr in the green basket, because most of the monthly money went into the green basket after it had already gone up.
+![The movements the companies share](docs/example_report/movements.png)
 
-## Twenty-two years instead of ten
+Every week can be split into movements that the companies share, from the strongest to the weakest.
+It is the same way of looking that I use on brain activity in my research, where the question is also which patterns are real and which are noise.
+The diamonds are the same companies with their weeks shuffled, so that nothing is shared any more, and the dashed line is the most that pure noise gives according to random-matrix theory, which physicists first used on the energy levels of heavy nuclei.
 
-![The market since 2005](docs/example_report/long.png)
+Three movements stand out from the noise:
 
-| | Fall from the top | Back at the old top after |
-|---|---:|---:|
-| The financial crisis, 2008 | 65 % | 5.2 years |
-| The oil price fall, 2015 | 24 % | 1.6 years |
-| The pandemic, 2020 | 32 % | 1.0 years |
+- The first holds 26 % of everything that happens, and in it every company moves the same way, so that one is simply the market.
+- The second is oil against the rest, with Equinor, DNO, TGS and Subsea 7 on one side and Orkla, Tomra, Mowi and Lerøy on the other.
+- The third is green technology against salmon, with Nel, Hexagon, Scatec and Nordic Semiconductor on one side and Mowi and Lerøy on the other.
 
-The last ten years make shares look safer than they are, since the one crisis in them was over within a year.
+## It shrinks when I need it
 
-![How often a holding period ended with a loss](docs/example_report/holding.png)
+![The number of independent shares through the years](docs/example_report/time.png)
 
-I counted every trading day since 2005 as a day I could have bought the market on.
-One in seven of those days ended with a loss after three years and a few still did after five, and no day ended with a loss after ten.
+The twenty established companies are usually worth a little over three, and after the financial crisis and the pandemic they were down at two to two and a half.
+In a crisis everything falls together, so the spread is at its smallest just when I would want it.
+The oil price fall did the opposite, since it hit the oil companies and not the others.
 
-## A worst case from a formula
+## What the past can tell me
 
-Banks and funds put a number on a bad day with a formula, which says that the loss will be larger than this on only one day in a hundred.
-I tested three versions of it over ten years, and the bad days came between one and a half and two and a half times as often as promised, for all three investments.
+![Forecast swings against what happened](docs/example_report/forecast.png)
 
-## What I will do with it
+Once a year since 2007 I gave a hundred random portfolios of five companies a forecast of how much they would swing in the year ahead, made from the two years before, and then let the year play out.
 
-I went in thinking the question was which companies to buy, and the numbers say that mattered less than how I own them.
-So the plan I am left with is a boring one:
+| Question | What the test said |
+|---|---|
+| Which of two portfolios swings more next year | right in 76 % of the pairs, where guessing gives 50 % |
+| How much a portfolio swings next year | off by 32 % on average |
+| The years it missed most | 2008 and 2020, which both came out at 2.2 times the forecast |
+| The worst day in a hundred, from three textbook formulas | came 1.5 to 2.3 times as often as promised |
+| Weights chosen by a model to give the smallest swings | promised 13 % a year and gave 15 %, where equal parts gave 21 % |
 
-- Many companies and not a handful, at least ten, or simply the whole market.
-- Mostly the calm ones, with the companies I find exciting as the smaller part.
-- A bit every month, and not more just because something has gone up a lot.
-- Only money I can leave alone for ten years.
-- And any worst case that comes out of a formula I will read as too optimistic.
+So the past is good at telling me which of two choices is the riskier one, and bad at telling me how risky next year will be, and it is most wrong right before a crisis.
 
-The full report is in [docs/example_report/report.md](docs/example_report/report.md), and the notebook [notebooks/walkthrough.ipynb](notebooks/walkthrough.ipynb) goes through it step by step.
+## A review of what I own
+
+The last part takes what I own, or what I am thinking of buying, and writes the same things out for that.
+These are the six companies I had in mind at the top:
+
+```
+python -m downside review EQNR=30000 DNB=30000 NEL=10000 SCATC=10000 TOM=10000 NOD=10000
+```
+
+```
+The 6 companies have moved like 2.9 shares that never move together.
+72% of the ups and downs followed Oslo Børs as a whole.
+The two that moved most alike were Equinor and DNB.
+
+From the last two years the forecast is swings of 17% a year, which is about 17,200 kr up or down.
+In the test of such forecasts nine in ten landed between 0.5 and 2.3 times the forecast, so I read it as somewhere between 9% and 39%.
+```
+
+The whole review is in [docs/example_report/review.md](docs/example_report/review.md), with what the six did in the pandemic and how they compare with Oslo Børs.
+
+## What I take from it
+
+- I count what I own in independent shares and not in companies, and six companies were less than three.
+- A new company spreads the risk when it belongs to another movement than the ones I already own, which matters more than how many I have.
+- I use the past to compare two choices, and I do not trust it for how bad a year can get, where I would rather be ready for about twice the forecast.
+- All thirty together are still under five, which makes me curious about what shares outside Norway would add, and that is the next thing I want to look at.
 
 ## Run it
 
@@ -108,18 +96,20 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows; on macOS and Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 python -m downside run
+python -m downside review EQNR DNB MOWI
 ```
 
-The report ends up in `reports/report.md`, and `--amount` starts from another sum.
+The report ends up in `reports/report.md`, and there is an example in [docs/example_report/report.md](docs/example_report/report.md).
+A review takes kroner for each company, or just the names for equal parts, and the thirty companies it knows are listed in `src/downside/fetch.py`.
 You run the tests with `pytest`, and they use made-up prices so they need no network.
-
-The code is in `src/downside/`, with one file for each step: the download, the prices, the history, the choices, the weights, the risk formula and the report.
+The notebook [notebooks/walkthrough.ipynb](notebooks/walkthrough.ipynb) goes through it step by step.
 
 ## Limits
 
-- I picked the companies today, knowing how it went. The established basket beat the market by a wide margin, and part of that is hindsight, so I trust its falls more than its gains.
-- Only the model pays for its trading. The baskets are put back to equal parts every day for free, and there are no fees or tax.
+- I picked the companies today, so the ones that went bankrupt or left the exchange are missing, and the falls would have been deeper with them.
+- The number of independent shares is about swings only, and says nothing about whether a company is a good one.
 - This is one small market over 22 years with three crises in it.
+- Only the model pays for its trading, and there are no other fees or tax.
 - Four prices in the source were plainly wrong and are left out.
 
 ## Data and licence

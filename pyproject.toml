@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "downside"
 version = "0.1.0"
-description = "What lowered the risk of owning Norwegian shares over ten years?"
+description = "How many different things do I own on Oslo Børs, and what can the past tell me?"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

@@ -69,3 +69,17 @@ def follow(
 def traded_in_a_year(weights: pd.DataFrame) -> float:
     """How much is bought and sold in a year, as a share of the whole basket."""
     return float(weights.diff().abs().sum(axis=1).iloc[1:].mean() * 12)
+
+
+def promised_swings(returns: pd.DataFrame, weights: pd.DataFrame, window: int = WINDOW) -> float:
+    """The swings in a year that the model expected from its own weights, averaged over the months.
+
+    Every month it is worked out from the same days the weights were chosen
+    on, so it is what the model would have promised before the month began.
+    """
+    promised = []
+    for day, chosen in weights.iterrows():
+        position = returns.index.get_loc(day)
+        together = returns.iloc[position - window : position].cov().to_numpy()
+        promised.append(np.sqrt(chosen.to_numpy() @ together @ chosen.to_numpy() * window))
+    return float(np.mean(promised))

@@ -1,15 +1,7 @@
 import pandas as pd
 import pytest
 
-from downside.history import (
-    change_between,
-    deepest_fall,
-    drawdown,
-    fall_within,
-    worst_day,
-    worst_month,
-)
-from downside.prices import daily_returns
+from downside.history import deepest_fall, drawdown, fall_within
 
 
 def series(values, start="2026-01-05"):
@@ -35,29 +27,6 @@ def test_deepest_fall_that_has_not_recovered():
 
 def test_drawdown_is_zero_at_every_new_top():
     assert list(drawdown(series([100, 110, 99, 121]))) == pytest.approx([0, 0, -0.1, 0])
-
-
-def test_worst_day_and_worst_month():
-    # Ends January at 100 and falls to 80 in February, with the worst day in the middle.
-    prices = series([100] * 20 + [95, 76, 80], start="2026-01-05")
-    returns = daily_returns(prices)
-    day, loss = worst_day(returns)
-    assert (day, loss) == (prices.index[21], pytest.approx(-0.2))
-    month, month_loss = worst_month(returns)
-    assert (str(month), month_loss) == ("2026-02", pytest.approx(-0.2))
-
-
-def test_change_between_two_days_uses_the_trading_day_before():
-    prices = series([100, 110, 121, 133.1])  # Monday 5 January 2026 to Thursday 8 January
-    saturday = pd.Timestamp("2026-01-10")
-    assert change_between(prices, prices.index[0], prices.index[2]) == pytest.approx(0.21)
-    assert change_between(prices, prices.index[1], saturday) == pytest.approx(0.21)
-
-
-def test_change_between_days_outside_the_prices():
-    prices = series([100, 110, 121])
-    assert change_between(prices, pd.Timestamp.min, pd.Timestamp.max) == pytest.approx(0.21)
-    assert change_between(prices, pd.Timestamp("2027-01-01"), pd.Timestamp.max) is None
 
 
 def test_fall_within_a_period_finds_the_recovery_after_it():

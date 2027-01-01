@@ -5,21 +5,22 @@ Every function takes numbers that are already worked out and returns a figure.
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
+from matplotlib import colormaps, patheffects
 from matplotlib.axes import Axes
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
-from matplotlib.ticker import FuncFormatter
+from matplotlib.ticker import FuncFormatter, MaxNLocator
 
-from downside.backtest import Backtest
-from downside.prices import ESTABLISHED_BASKET, GROWTH_BASKET, OSLO
-
-COLOURS = {ESTABLISHED_BASKET: "#257de0", GROWTH_BASKET: "#00a37f", OSLO: "#8a8a8a"}
-BREACH_COLOUR = "#f47230"
+ORDER = colormaps["viridis"]  # for what comes in an order: the strongest first, the years
 INK = "#191919"
 MUTED = "#666666"
 GRID = "#e6e6e6"
+CHANCE = "#9a9a9a"
+SHADE = "#efefef"
 
-kroner = FuncFormatter(lambda value, _: f"{value:,.0f}")
 per_cent = FuncFormatter(lambda value, _: f"{value:.0f} %")
 
 
@@ -37,131 +38,146 @@ def _title(ax: Axes, title: str, subtitle: str) -> None:
     ax.text(0, 1.0, subtitle, transform=ax.transAxes, va="bottom", color=MUTED, fontsize=9.5)
 
 
-def value_figure(
-    value: pd.DataFrame, amount: float, crash: tuple[pd.Timestamp, pd.Timestamp] | None = None
-) -> Figure:
-    """The value of the same amount in each of the three, day by day."""
-    fig = Figure(figsize=(8.6, 4.6), layout="constrained")
-    ax = fig.subplots()
-    if crash and value.index[0] <= crash[0] and crash[1] <= value.index[-1]:
-        ax.axvspan(*crash, color="#ececec", lw=0)
-        ax.annotate(
-            "The pandemic crash", (crash[0], 1), xycoords=("data", "axes fraction"),
-            xytext=(-4, -4), textcoords="offset points", ha="right", va="top",
-            fontsize=8.5, color=MUTED,
-        )
-    for name in value.columns:
-        ax.plot(value.index, value[name] * amount, label=name, color=COLOURS[name], linewidth=1.8)
-    ax.axhline(amount, color=MUTED, linewidth=0.8)
-    ax.set_ylim(bottom=0)
-    ax.set_ylabel("Kroner", color=MUTED, fontsize=9)
-    ax.yaxis.set_major_formatter(kroner)
-    ax.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncols=3)
-    _tidy(ax)
-    _title(ax, f"What {amount:,.0f} kr became", "Put in on the first day and left alone.")
-    return fig
+def movements_figure(shares: np.ndarray, chance: np.ndarray, limit: float) -> Figure:
+    """How much of all the movement each shared movement holds, next to what chance gives.
 
-
-def companies_figure(falls: pd.Series) -> Figure:
-    """The deepest fall against the number of companies owned."""
+    chance has the shuffled companies, and limit is the most that pure noise gives in theory.
+    """
     fig = Figure(figsize=(8.6, 4.2), layout="constrained")
     ax = fig.subplots()
-    depth = -falls * 100
-    ax.plot(depth.index, depth, color=COLOURS[ESTABLISHED_BASKET], linewidth=2, marker="o",
-            markersize=7, markeredgecolor="white", markeredgewidth=1.5)
-    for count in (depth.index[0], depth.index[-1]):
-        ax.annotate(
-            f"{depth[count]:.0f} %", (count, depth[count]), xytext=(0, 9),
-            textcoords="offset points", ha="center", fontsize=9, color=INK,
-        )
-    ax.set_xticks([count for count in depth.index if count == 1 or count % 5 == 0])
-    ax.set_ylim(0, depth.max() * 1.18)
-    ax.set_xlabel("Number of companies owned, in equal parts", color=MUTED, fontsize=9)
+    ranks = np.arange(1, len(shares) + 1)
+    ax.bar(ranks, shares * 100, width=0.78, color=ORDER(np.linspace(0, 0.95, len(shares))))
+    middle = chance.mean(axis=0) * 100
+    reach = np.abs(np.array([chance.min(axis=0), chance.max(axis=0)]) * 100 - middle)
+    ax.errorbar(
+        ranks,
+        middle,
+        yerr=reach,
+        fmt="D",
+        markersize=3.2,
+        color=CHANCE,
+        markerfacecolor="white",
+        elinewidth=1,
+        label="The same companies with their weeks shuffled",
+    )
+    for rank, share in zip(ranks, shares, strict=True):
+        if share > chance.max():
+            ax.text(rank, share * 100 + 0.5, f"{share:.0%}", ha="center", color=INK, fontsize=9)
+    ax.axhline(limit * 100, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    ax.text(
+        len(shares) + 0.6,
+        limit * 100,
+        "the most that pure noise gives in theory",
+        ha="right",
+        va="bottom",
+        color=MUTED,
+        fontsize=8.5,
+    )
+    ax.set_xlim(0.3, len(shares) + 0.7)
+    ax.set_ylim(0, shares.max() * 112)  # room for the number above the tallest bar
+    ax.set_xlabel("The movements the companies share, from the strongest", color=MUTED, fontsize=9)
     ax.yaxis.set_major_formatter(per_cent)
+    ax.legend(frameon=False, fontsize=9, loc="upper right", labelcolor=MUTED)
     _tidy(ax)
-    _title(ax, "More companies, smaller falls", "The deepest fall from a top, on average.")
+    _title(
+        ax,
+        "A few shared movements hold most of what happens",
+        "The share of all the ups and downs that each movement holds.",
+    )
     return fig
 
 
-def mix_figure(table: pd.DataFrame) -> Figure:
-    """The deepest fall and the longest wait as more is put in the growth companies."""
-    fig = Figure(figsize=(8.6, 4.2), layout="constrained")
-    left, right = fig.subplots(1, 2)
-    shares = [f"{share:.0%}".replace("%", "") for share in table.index]
-    for ax, column, scale, title, unit in [
-        (left, "deepest_fall", -100, "The deepest fall", "Per cent"),
-        (right, "longest_wait", 1, "The longest wait for a new top", "Years"),
-    ]:
-        ax.bar(shares, table[column] * scale, width=0.62, color=COLOURS[GROWTH_BASKET])
-        ax.set_xlabel("Share in green and new technology, per cent", color=MUTED, fontsize=9)
-        _tidy(ax)
-        _title(ax, title, unit)
-    return fig
-
-
-def holding_figure(tables: dict[str, pd.DataFrame], subtitle: str) -> Figure:
-    """How often a holding period ended with a loss, for each series it is given."""
-    fig = Figure(figsize=(8.6, 4.4), layout="constrained")
-    ax = fig.subplots()
-    width = 0.78 / len(tables)
-    for place, (name, table) in enumerate(tables.items()):
-        offset = (place - (len(tables) - 1) / 2) * width
-        bars = ax.bar(
-            [row + offset for row in range(len(table))], table["share_with_loss"] * 100,
-            width=width - 0.04, color=COLOURS[name], label=name,
-        )
-        ax.bar_label(bars, fmt="%.0f %%", fontsize=9, color=INK, padding=2)
-    years = list(next(iter(tables.values())).index)
-    labels = [f"Held for {count} year{'s' * (count > 1)}" for count in years]
-    ax.set_xticks(range(len(years)), labels)
-    ax.yaxis.set_major_formatter(per_cent)
-    if len(tables) > 1:
-        ax.legend(
-            frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncols=3
-        )
-    _tidy(ax)
-    _title(ax, "How often did it end with a loss?", subtitle)
-    return fig
-
-
-def long_figure(value: pd.Series, amount: float, crises: dict[str, tuple]) -> Figure:
-    """The market since 2005, with the crises marked."""
-    fig = Figure(figsize=(8.6, 4.4), layout="constrained")
+def time_figure(worth: pd.Series, crises: dict[str, tuple[pd.Timestamp, pd.Timestamp]]) -> Figure:
+    """The number of independent shares through the years, with the crises marked."""
+    fig = Figure(figsize=(8.6, 3.8), layout="constrained")
     ax = fig.subplots()
     for name, (first, last) in crises.items():
-        if value.index[0] <= first and last <= value.index[-1]:
-            ax.axvspan(first, last, color="#ececec", lw=0)
-            ax.annotate(
-                name, (first, 1), xycoords=("data", "axes fraction"), xytext=(2, -4),
-                textcoords="offset points", ha="left", va="top", fontsize=8.5, color=MUTED,
-            )
-    ax.plot(value.index, value * amount, color="#4a4a4a", linewidth=1.8)
-    ax.axhline(amount, color=MUTED, linewidth=0.8)
-    ax.set_ylim(bottom=0)
-    ax.set_ylabel("Kroner", color=MUTED, fontsize=9)
-    ax.yaxis.set_major_formatter(kroner)
+        if last < worth.index[0] or first > worth.index[-1]:
+            continue
+        ax.axvspan(max(first, worth.index[0]), last, color=SHADE, lw=0)
+        ax.annotate(
+            name,
+            (max(first, worth.index[0]), 1),
+            xycoords=("data", "axes fraction"),
+            xytext=(3, -4),
+            textcoords="offset points",
+            va="top",
+            fontsize=8.5,
+            color=MUTED,
+        )
+    ax.plot(worth.index, worth, color=ORDER(0.3), linewidth=1.8)
+    ax.set_ylim(1, np.ceil(worth.max()) + 0.5)
+    ax.set_ylabel("Independent shares", color=MUTED, fontsize=9)
     _tidy(ax)
-    _title(ax, f"{amount:,.0f} kr in Oslo Børs since {value.index[0].year}",
-           "The 25 most traded shares, dividends included.")
+    _title(
+        ax,
+        "The spread shrinks when it is needed",
+        "What the same companies in equal parts were worth, over the two years up to each week.",
+    )
     return fig
 
 
-def breach_figure(returns: pd.Series, risk: pd.Series, result: Backtest, name: str) -> Figure:
-    """Daily changes with the formula's limit, and the days that went past it."""
-    fig = Figure(figsize=(8.6, 4.4), layout="constrained")
+def forecast_figure(tests: pd.DataFrame, named: list[int]) -> Figure:
+    """The forecast swings of every test portfolio against what happened, coloured by year.
+
+    named has the years that get their number written by their dots.
+    """
+    fig = Figure(figsize=(6.6, 5.4), layout="constrained")
     ax = fig.subplots()
-    ax.plot(risk.index, returns.loc[risk.index] * 100, color="#b9b9b9", linewidth=0.6,
-            label="Change in one day")
-    ax.plot(risk.index, -risk * 100, color=INK, linewidth=1.3,
-            label="The formula: worse than this 1 day in 100")
+    years = tests["year"].to_numpy()
+    scale = Normalize(years.min(), years.max())
     ax.scatter(
-        result.breach_days, returns.loc[result.breach_days] * 100, color=BREACH_COLOUR, s=22,
-        edgecolor="white", linewidth=0.6, zorder=3,
-        label=f"Worse than the formula said ({result.breaches} days)",
+        tests["forecast"] * 100,
+        tests["happened"] * 100,
+        c=years,
+        cmap=ORDER,
+        norm=scale,
+        s=9,
+        alpha=0.7,
+        linewidths=0,
     )
+    top = float(max(tests["forecast"].max(), tests["happened"].max()) * 105)
+    ax.plot([0, top], [0, top], color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    ax.annotate(
+        "as forecast",
+        (top * 0.93, top * 0.93),
+        xytext=(-4, 6),
+        textcoords="offset points",
+        ha="right",
+        color=MUTED,
+        fontsize=8.5,
+        rotation=45,
+        rotation_mode="anchor",
+    )
+    for year in named:
+        dots = tests[tests["year"] == year]
+        ax.annotate(
+            str(year),
+            (dots["forecast"].mean() * 100, dots["happened"].max() * 100),
+            xytext=(0, 5),
+            textcoords="offset points",
+            ha="center",
+            color=INK,
+            fontsize=9,
+            path_effects=[patheffects.withStroke(linewidth=2.5, foreground="white")],
+        )
+    ax.set_xlim(0, top)
+    ax.set_ylim(0, top)
+    ax.set_aspect("equal")
+    ax.set_xlabel("Forecast swings in the year ahead", color=MUTED, fontsize=9)
+    ax.set_ylabel("What happened", color=MUTED, fontsize=9)
+    ax.xaxis.set_major_formatter(per_cent)
     ax.yaxis.set_major_formatter(per_cent)
-    ax.legend(frameon=False, fontsize=8.5, loc="upper center", bbox_to_anchor=(0.5, -0.08), ncols=3)
+    bar = fig.colorbar(ScalarMappable(scale, ORDER), ax=ax, shrink=0.6, aspect=28, pad=0.02)
+    bar.locator = MaxNLocator(integer=True, nbins=5)
+    bar.update_ticks()
+    bar.outline.set_visible(False)
+    bar.ax.tick_params(length=0, labelsize=8.5, colors=MUTED)
     _tidy(ax)
-    _title(ax, "The days the formula did not see coming",
-           f"{name}. The formula promised {result.expected:.0f} such days.")
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    _title(
+        ax,
+        "The past gets the order right, not the level",
+        "Each dot is five companies in one year.",
+    )
     return fig
