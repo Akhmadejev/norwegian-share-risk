@@ -14,7 +14,7 @@ from downside.backtest import Backtest, backtest
 from downside.fetch import COMPANIES, ESTABLISHED, FALLEN, GROWTH, MARKET, SINCE_2005
 from downside.history import deepest_fall
 from downside.prices import daily_returns, growth_of_one_krone, long_view, recent
-from downside.var import MODELS
+from downside.var import MODELS, power_law_tail
 from downside.weights import WINDOW, follow, promised_swings
 
 # The model pays this share of everything it buys or sells, which is about what the fee and
@@ -74,6 +74,23 @@ def calm_model(returns: pd.DataFrame) -> Model:
 def worst_day_tests(returns: pd.Series) -> list[Backtest]:
     """Test every value-at-risk measure on one series of daily returns."""
     return [backtest(name, returns, measure(returns)) for name, measure in MODELS.items()]
+
+
+def _holds_elsewhere(prices: pd.DataFrame) -> str:
+    """The last measure on Oslo Børs, on the world fund and on every company on its own."""
+
+    def test(value: pd.Series) -> Backtest:
+        days = daily_returns(value.dropna())
+        return backtest("Power-law tail", days, power_law_tail(days))
+
+    oslo, world = test(prices[MARKET]), test(prices.attrs["world"])
+    alone = sum(test(prices[ticker]).verdict == "holds" for ticker in COMPANIES)
+    return (
+        f"The last measure also holds on Oslo Børs, with {oslo.breaches} days where it promised "
+        f"{oslo.expected:.0f}, on the world fund in kroner, with {world.breaches} where it "
+        f"promised {world.expected:.0f}, and on {alone} of the {len(COMPANIES)} companies one "
+        "by one."
+    )
 
 
 def yearly_volatility(value: pd.Series) -> float:
@@ -274,6 +291,7 @@ def write_report(prices: pd.DataFrame, out_dir: Path) -> Path:
         "",
         "Only the last one uses both the fat tail and the memory, and a measure fails when a "
         "count that far from the promise would happen by chance less than one time in twenty.",
+        _holds_elsewhere(prices),
         "",
         *_outside_norway(prices),
     ]

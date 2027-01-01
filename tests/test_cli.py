@@ -11,7 +11,7 @@ def test_pipeline_writes_the_report_and_its_figures(raw_dir, tmp_path, capsys):
     assert "| Factor | Share of the variance | One side | The other side |" in text
     assert "| Which of two portfolios is more volatile next year |" in text
     assert "| Minimum-variance weights |" in text
-    assert "| Past losses, scaled by recent volatility |" in text
+    assert "| Power-law tail with recent volatility |" in text
     assert "| The world fund in kroner |" in text
     for figure in ("factors.png", "time.png", "forecast.png", "tails.png"):
         assert (out / figure).stat().st_size > 0

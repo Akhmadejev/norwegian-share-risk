@@ -71,9 +71,10 @@ The size of a move is also remembered, with a correlation of 0.24 from one day t
 | Bell curve | 5,145 | 51 | 113 | fails |
 | Past losses | 5,145 | 51 | 77 | fails |
 | Bell curve with recent volatility | 5,145 | 51 | 107 | fails |
-| Past losses, scaled by recent volatility | 4,894 | 49 | 58 | holds |
+| Power-law tail with recent volatility | 4,894 | 49 | 53 | holds |
 
 Only the last one uses both the fat tail and the memory, and a measure fails when a count that far from the promise would happen by chance less than one time in twenty.
+The last measure also holds on Oslo Børs, with 53 days where it promised 50, on the world fund in kroner, with 35 where it promised 39, and on 33 of the 35 companies one by one.
 
 ## Outside Norway
 

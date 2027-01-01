@@ -18,17 +18,24 @@ TAIL = 0.01
 MONTH = 20  # trading days, to see whether the size of a move is remembered a month later
 
 
+def slope(worst: np.ndarray) -> float:
+    """The exponent of the power law that the losses follow, given with the largest first.
+
+    This is the Hill estimate, which measures every loss against the smallest one.
+    """
+    return float(1 / np.mean(np.log(worst[:-1] / worst[-1])))
+
+
 def tail_exponent(returns: pd.Series, tail: float = TAIL) -> float:
     """How fast larger losses get rarer, as the exponent of a power law.
 
     In the tail the share of days with a loss above x falls as x to the power
     of minus this number, so with 3 a loss twice as large is eight times as
     rare. A bell curve has no such number, since its tail falls faster than
-    any power. This is the Hill estimate on the worst days.
+    any power.
     """
     losses = np.sort(-returns[returns < 0].to_numpy())[::-1]
-    worst = losses[: max(int(len(returns) * tail), 2)]
-    return float(1 / np.mean(np.log(worst[:-1] / worst[-1])))
+    return slope(losses[: max(int(len(returns) * tail), 2)])
 
 
 def memory(returns: pd.Series, days: int = 1) -> tuple[float, float]:

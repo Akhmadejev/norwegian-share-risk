@@ -7,9 +7,10 @@ from downside.var import (
     LONG_WINDOW,
     MODELS,
     bell_curve,
+    loss_from_power_law,
     past_losses,
+    power_law_tail,
     recent_weighted,
-    scaled_past_losses,
 )
 
 
@@ -28,8 +29,8 @@ def test_the_first_three_measures_cover_the_same_days(calm):
     assert len(index) == 5000 - 250
     for model in (past_losses, recent_weighted):
         assert model(calm).index.equals(index)
-    # The scaled one looks two years back, and needs one day more for the first volatility.
-    assert scaled_past_losses(calm).index.equals(calm.index[LONG_WINDOW + 1 :])
+    # The last one looks two years back, and needs one day more for the first volatility.
+    assert power_law_tail(calm).index.equals(calm.index[LONG_WINDOW + 1 :])
 
 
 def test_measures_only_look_at_earlier_days(calm):
@@ -74,12 +75,20 @@ def test_the_days_with_a_larger_loss_are_counted():
     assert result.breaches == 2
 
 
-def test_the_scaled_measure_holds_where_the_bell_curve_fails():
+def test_a_power_law_is_followed_out_to_one_day_in_a_hundred():
+    # Losses where the share above x is x to the power of minus 3, so 1 % are above 100 ** (1/3).
+    losses = np.random.default_rng(2).uniform(size=50_000) ** (-1 / 3)
+    assert loss_from_power_law(losses, count=2_500) == pytest.approx(100 ** (1 / 3), rel=0.05)
+    # With no losing days among them there is nothing to fit.
+    assert np.isnan(loss_from_power_law(-losses, count=25))
+
+
+def test_the_power_law_measure_holds_where_the_bell_curve_fails():
     """Made-up returns with fat tails, and with nervous and calm stretches after each other."""
     rng = np.random.default_rng(8)
     nerves = np.repeat(rng.choice([0.5, 1.0, 3.0], 40), 125)  # a new mood every half year
     returns = returns_from(0.01 * nerves * rng.standard_t(3, len(nerves)))
     bell = backtest("Bell curve", returns, bell_curve(returns))
-    scaled = backtest("Scaled", returns, scaled_past_losses(returns))
+    power_law = backtest("Power law", returns, power_law_tail(returns))
     assert bell.verdict == "fails"
-    assert scaled.verdict == "holds"
+    assert power_law.verdict == "holds"

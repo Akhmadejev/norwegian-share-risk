@@ -11,7 +11,7 @@ from downside.fetch import COMPANIES, MARKET, SINCE_2005
 from downside.history import deepest_fall, fall_within
 from downside.prices import daily_returns, growth_of_one_krone, long_view
 from downside.report import CRISES, in_words, short, yearly_volatility
-from downside.var import LONG_WINDOW, scaled_past_losses
+from downside.var import LONG_WINDOW, power_law_tail
 
 DAYS_IN_A_YEAR = 365.25
 
@@ -104,9 +104,9 @@ def review(prices: pd.DataFrame, holdings: pd.Series) -> str:
         f"the forecast, which makes the range {ahead * low:.0%} to {ahead * high:.0%}.",
     ]
     days = daily_returns(value)
-    at_risk = scaled_past_losses(days)
+    at_risk = power_law_tail(days)
     if len(at_risk) >= LONG_WINDOW:
-        tested = backtest("Scaled past losses", days, at_risk)
+        tested = backtest("Power-law tail", days, at_risk)
         lines += [
             f"The value at risk is {round(at_risk.iloc[-1] * total, -2):,.0f} kr, which is the "
             "loss that should be exceeded on one day in a hundred.",
