@@ -72,20 +72,22 @@ And volatility clusters: the size of a daily move has a correlation of 0.24 with
 | Bell curve | 51 | 113 |
 | Past losses | 51 | 77 |
 | Bell curve with recent volatility | 51 | 107 |
-| Past losses, scaled by recent volatility | 49 | 58 |
+| Power-law tail with recent volatility | 49 | 53 |
 
-Only the last one uses both the fat tail and the clustering, and it is the only one that passes the test on the 25 companies and on the index.
-On single shares and on a small portfolio it is the closest of the four but can still be too low.
+The last one uses both the fat tail and the clustering.
+Every past day is divided by the volatility at the time, a power law is fitted to the worst of those days, and the loss is read off where one day in a hundred lies.
+It is the only one of the four that holds, and it also holds on Oslo Børs itself, on a world fund and on 33 of the 35 companies one by one.
 
-## Two limits I could do something about
+## The ones that did badly
 
-A company that leaves the exchange is removed from the price source, so the ones that went bankrupt are not in the data.
-The closest I got was five that were listed in 2005 and have lost more than nine tenths of their value since, which are Solstad Offshore, Prosafe, Havila Shipping, Kongsberg Automotive and Reach Subsea.
+It is easy to pick 20 companies that did well when you already know how it went.
+A company that goes bankrupt is removed from the price source, so the closest I got to the other kind was five that were listed in 2005 and have lost more than nine tenths of their value since, which are Solstad Offshore, Prosafe, Havila Shipping, Kongsberg Automotive and Reach Subsea.
 Since 2005 one krone in equal weights of the 20 established companies grew to 25, with the five included it grew to 14, and the index grew to 9.
-Most of what the established companies seem to have earned is that I picked them knowing they did well, which is why this project is about risk and not about returns.
+So most of what the established companies seem to have earned is me knowing the answer, which is why I look at risk here and not at returns.
 
-The other limit is that Oslo Børs is one small market.
-Next to a fund that follows the MSCI World index, counted in kroner, it looks like this over the last ten years:
+## Outside Norway
+
+Oslo Børs is one small market, so I put it next to a fund that follows the MSCI World index, counted in kroner, over the last ten years:
 
 | | Volatility a year | Deepest fall |
 |---|---:|---:|
@@ -139,14 +141,6 @@ The report ends up in `reports/report.md`, and there is an example in [docs/exam
 A review takes kroner for each company, or just the names for equal weights, and the companies it knows are listed in `src/downside/fetch.py`.
 You run the tests with `pytest`, and they use made-up prices so they need no network.
 The notebook [notebooks/walkthrough.ipynb](notebooks/walkthrough.ipynb) goes through it step by step.
-
-## Limits
-
-- Companies that went bankrupt or left the exchange are still missing, and the five that nearly went under only stand in for them.
-- The number of independent bets is about volatility and correlation, and says nothing about whether a company is a good one.
-- The value at risk is tested on one market over 22 years with three crises in it.
-- Only the minimum-variance model pays for its trading, and there are no other fees or tax.
-- Four prices in the source were plainly wrong and are left out.
 
 ## Data and licence
 
