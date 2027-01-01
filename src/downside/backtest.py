@@ -22,7 +22,6 @@ class Backtest:
     breaches: int
     expected: float
     p_value: float
-    breach_days: pd.DatetimeIndex
 
     @property
     def verdict(self) -> str:
@@ -54,12 +53,11 @@ def chance_of_count(days: int, breaches: int, level: float = LEVEL) -> float:
 def backtest(model: str, returns: pd.Series, risk: pd.Series, level: float = LEVEL) -> Backtest:
     """Count the days when the loss was larger than the measure said."""
     actual = returns.loc[risk.index]
-    breach_days = actual.index[actual < -risk]
+    breaches = int((actual < -risk).sum())
     return Backtest(
         model=model,
         days=len(risk),
-        breaches=len(breach_days),
+        breaches=breaches,
         expected=len(risk) * (1 - level),
-        p_value=chance_of_count(len(risk), len(breach_days), level),
-        breach_days=breach_days,
+        p_value=chance_of_count(len(risk), breaches, level),
     )

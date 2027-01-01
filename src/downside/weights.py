@@ -2,7 +2,7 @@
 
 The model is the textbook one for lowering risk. It looks at how much each
 company swings and how much they move together, and finds the weights that
-would have given the calmest basket. No company can have less than nothing.
+would have given the calmest portfolio. No company can have less than nothing.
 
 The only honest way to try it is to choose the weights from the past and see
 how they did afterwards, which is what follow() does.
@@ -64,11 +64,6 @@ def follow(
     traded = weights.diff().abs().sum(axis=1).iloc[1:]
     result.loc[traded.index] -= traded * cost
     return result, weights
-
-
-def traded_in_a_year(weights: pd.DataFrame) -> float:
-    """How much is bought and sold in a year, as a share of the whole basket."""
-    return float(weights.diff().abs().sum(axis=1).iloc[1:].mean() * 12)
 
 
 def promised_swings(returns: pd.DataFrame, weights: pd.DataFrame, window: int = WINDOW) -> float:

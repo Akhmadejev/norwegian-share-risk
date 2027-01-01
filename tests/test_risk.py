@@ -66,12 +66,12 @@ def test_chance_of_count():
     assert 0 < chance_of_count(1000, 0) < 0.001
 
 
-def test_breach_days_are_the_days_with_a_larger_loss():
+def test_the_days_with_a_larger_loss_are_counted():
     days = pd.bdate_range("2026-01-05", periods=4)
     returns = pd.Series([-0.01, -0.05, 0.02, -0.031], index=days)
     risk = pd.Series(0.03, index=days)
     result = backtest("Fixed", returns, risk)
-    assert list(result.breach_days) == [days[1], days[3]]
+    assert result.breaches == 2
 
 
 def test_the_scaled_measure_holds_where_the_bell_curve_fails():

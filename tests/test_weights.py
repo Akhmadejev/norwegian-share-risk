@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from downside.weights import calmest_weights, follow, promised_swings, traded_in_a_year
+from downside.weights import calmest_weights, follow, promised_swings
 
 
 def made_up_returns(days: int, swings: list[float], seed: int = 5) -> pd.DataFrame:
@@ -66,13 +66,6 @@ def test_trading_is_paid_for_on_the_day_the_weights_change():
     # Nothing is paid on the other days, and nothing for the first purchase.
     other_days = free.index.difference(weights.index[1:])
     assert (free[other_days] == paid[other_days]).all()
-
-
-def test_traded_in_a_year_is_twelve_average_months():
-    months = pd.date_range("2026-01-01", periods=3, freq="MS")
-    weights = pd.DataFrame({"A": [0.5, 0.6, 0.4], "B": [0.5, 0.4, 0.6]}, index=months)
-    # 0.2 is moved in the second month and 0.4 in the third.
-    assert traded_in_a_year(weights) == pytest.approx(12 * 0.3)
 
 
 def test_the_promise_is_close_to_what_calm_made_up_companies_give():
